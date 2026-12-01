@@ -117,6 +117,18 @@
         </form>
 
         <!-- REGISTRATION FORM -->
+        <div id="reg-device-locked-box" class="hidden bg-amber-950/50 border border-amber-500/40 rounded-2xl p-4 text-center space-y-3">
+          <div class="text-3xl">🔒</div>
+          <div class="space-y-1">
+            <p class="text-sm font-bold text-amber-300">এই ফোন থেকে ইতিমধ্যেই রেজিস্ট্রেশন করা আছে</p>
+            <p id="reg-locked-member-info" class="text-xs text-slate-300"></p>
+            <p class="text-[11px] text-slate-400">একটি ফোন থেকে শুধুমাত্র একবারই নতুন অ্যাকাউন্ট খোলা যাবে।</p>
+          </div>
+          <button type="button" onclick="switchAuthTab('login')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
+            🔑 লগইন করে প্রবেশ করুন →
+          </button>
+        </div>
+
         <form id="screen-reg-form" class="space-y-4 hidden">
           <div class="flex flex-col items-center space-y-1.5">
             <div class="relative group cursor-pointer" onclick="document.getElementById('screen-photo-input').click()">
@@ -134,6 +146,11 @@
           <div>
             <label class="block text-xs font-semibold text-slate-300 mb-1">পূর্ণ নাম *</label>
             <input type="text" id="screen-reg-name" placeholder="যেমন: শাফায়েত আহমেদ" required class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">মোবাইল / ফোন নম্বর *</label>
+            <input type="tel" id="screen-reg-phone" placeholder="যেমন: 017XXXXXXXX" required class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500">
           </div>
 
           <div class="grid grid-cols-2 gap-3">
@@ -419,8 +436,9 @@
         <div class="bg-slate-900/90 p-5 rounded-3xl border border-slate-800 space-y-3">
           <h4 class="text-sm font-bold text-white flex items-center gap-1.5"><span>✏️</span><span>প্রোফাইল তথ্য আপডেট করুন</span></h4>
           <form id="edit-profile-form" class="space-y-3">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div><label class="block text-xs text-slate-400 mb-1">নাম</label><input type="text" id="edit-prof-name" required class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm"></div>
+              <div><label class="block text-xs text-slate-400 mb-1">ফোন নম্বর</label><input type="tel" id="edit-prof-phone" placeholder="017XXXXXXXX" class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm"></div>
               <div><label class="block text-xs text-slate-400 mb-1">বয়স</label><input type="number" id="edit-prof-age" min="15" max="80" required class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm"></div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">

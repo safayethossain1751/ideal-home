@@ -60,6 +60,26 @@ async function initApp() {
   setupFirebaseListener();
 }
 
+// Device Lock & Phone Helpers
+function getDeviceId() {
+  let id = localStorage.getItem('ih_device_id');
+  if (!id) {
+    id = 'dev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+    localStorage.setItem('ih_device_id', id);
+  }
+  return id;
+}
+
+function normalizePhone(phone) {
+  return (phone || '').replace(/[\s\-()]/g, '').trim();
+}
+
+function getDeviceRegisteredMember() {
+  const myDeviceId = getDeviceId();
+  const savedRegId = localStorage.getItem('ih_registered_member_id');
+  return state.members.find(m => (m.deviceId && m.deviceId === myDeviceId) || (savedRegId && m.id === savedRegId)) || null;
+}
+
 // Firebase Real-time Listener (auto-sync!)
 function setupFirebaseListener() {
   dataRef.on('value', (snapshot) => {
@@ -90,6 +110,14 @@ function setupFirebaseListener() {
         currentLoggedInUser = null;
         isAdminUnlockedInSession = false;
         localStorage.removeItem('ih_current_user');
+      }
+    } else if (localStorage.getItem('ih_manual_logout') !== '1') {
+      // Auto-login if this phone already registered/logged in previously
+      const devMember = getDeviceRegisteredMember();
+      if (devMember) {
+        currentLoggedInUser = devMember;
+        if (devMember.isAdmin) isAdminUnlockedInSession = true;
+        localStorage.setItem('ih_current_user', JSON.stringify(devMember));
       }
     }
 
@@ -170,7 +198,12 @@ function evaluateScreen() {
     authScreen.classList.remove('hidden');
     mainApp.classList.add('hidden');
     populateLoginSelect();
-    if (state.members.length === 0) switchAuthTab('register');
+    const devMember = getDeviceRegisteredMember();
+    if (devMember || state.members.length > 0) {
+      switchAuthTab('login');
+    } else {
+      switchAuthTab('register');
+    }
   }
 }
 
@@ -189,7 +222,8 @@ function updateHeaderAndProfile() {
   }
 
   document.getElementById('my-profile-name').textContent = currentLoggedInUser.name;
-  document.getElementById('my-profile-meta').textContent = `বয়স: ${currentLoggedInUser.age || 22} বছর • ${currentLoggedInUser.isAdmin ? 'মেস অ্যাডমিন' : 'সাধারণ সদস্য'}`;
+  const phoneText = currentLoggedInUser.phone ? `📞 ${currentLoggedInUser.phone} • ` : '';
+  document.getElementById('my-profile-meta').textContent = `${phoneText}বয়স: ${currentLoggedInUser.age || 22} বছর • ${currentLoggedInUser.isAdmin ? 'মেস অ্যাডমিন' : 'সাধারণ সদস্য'}`;
   const bigAvatar = document.getElementById('my-profile-big-avatar');
   if (currentLoggedInUser.photo) {
     bigAvatar.innerHTML = `<img src="${currentLoggedInUser.photo}" class="w-full h-full object-cover">`;
@@ -198,8 +232,10 @@ function updateHeaderAndProfile() {
   }
 
   const editName = document.getElementById('edit-prof-name');
+  const editPhone = document.getElementById('edit-prof-phone');
   const editAge = document.getElementById('edit-prof-age');
   if (editName) editName.value = currentLoggedInUser.name;
+  if (editPhone) editPhone.value = currentLoggedInUser.phone || '';
   if (editAge) editAge.value = currentLoggedInUser.age || 22;
 
   const expLoggedName = document.getElementById('expense-logged-name');
@@ -212,6 +248,7 @@ function logoutCurrentUser() {
   currentLoggedInUser = null;
   isAdminUnlockedInSession = false;
   localStorage.removeItem('ih_current_user');
+  localStorage.setItem('ih_manual_logout', '1');
   evaluateScreen();
 }
 
@@ -221,17 +258,28 @@ function switchAuthTab(type) {
   const logBtn = document.getElementById('auth-tab-log');
   const regForm = document.getElementById('screen-reg-form');
   const logForm = document.getElementById('screen-login-form');
+  const lockedBox = document.getElementById('reg-device-locked-box');
+  const lockedInfo = document.getElementById('reg-locked-member-info');
 
   if (type === 'register') {
     regBtn.className = 'flex-1 py-2 rounded-xl bg-emerald-600 text-white transition';
     logBtn.className = 'flex-1 py-2 rounded-xl text-slate-400 hover:text-white transition';
-    regForm.classList.remove('hidden');
     logForm.classList.add('hidden');
+    const existing = getDeviceRegisteredMember();
+    if (existing) {
+      regForm.classList.add('hidden');
+      lockedBox?.classList.remove('hidden');
+      if (lockedInfo) lockedInfo.textContent = `নিবন্ধিত নাম: ${existing.name}${existing.phone ? ' (' + existing.phone + ')' : ''}`;
+    } else {
+      lockedBox?.classList.add('hidden');
+      regForm.classList.remove('hidden');
+    }
   } else {
     logBtn.className = 'flex-1 py-2 rounded-xl bg-emerald-600 text-white transition';
     regBtn.className = 'flex-1 py-2 rounded-xl text-slate-400 hover:text-white transition';
     logForm.classList.remove('hidden');
     regForm.classList.add('hidden');
+    lockedBox?.classList.add('hidden');
     populateLoginSelect();
   }
 }
@@ -245,9 +293,11 @@ function toggleAdminKeyInput() {
 function populateLoginSelect() {
   const select = document.getElementById('screen-login-member-select');
   if (!select) return;
+  const devMember = getDeviceRegisteredMember();
   select.innerHTML = state.members.map(m => `
-    <option value="${m.id}">${m.name} (${m.isAdmin ? 'অ্যাডমিন' : 'সদস্য'}, বয়স: ${m.age || 22})</option>
+    <option value="${m.id}">${m.name}${m.phone ? ' • ' + m.phone : ''} (${m.isAdmin ? 'অ্যাডমিন' : 'সদস্য'})</option>
   `).join('');
+  if (devMember) select.value = devMember.id;
 }
 
 // Photo
@@ -299,13 +349,25 @@ function setupEventListeners() {
   // Register
   document.getElementById('screen-reg-form').addEventListener('submit', (e) => {
     e.preventDefault();
+    const existingDeviceMember = getDeviceRegisteredMember();
+    if (existingDeviceMember) {
+      alert(`🔒 এই ফোন থেকে ইতিমধ্যেই "${existingDeviceMember.name}" নামে রেজিস্ট্রেশন করা আছে। একটি ফোন থেকে একবারই রেজিস্ট্রেশন করা যাবে!`);
+      switchAuthTab('login');
+      return;
+    }
+
     const name = document.getElementById('screen-reg-name').value.trim();
+    const phone = normalizePhone(document.getElementById('screen-reg-phone').value);
     const age = parseInt(document.getElementById('screen-reg-age').value) || 22;
     const pin = document.getElementById('screen-reg-pin').value.trim();
     const wantsAdmin = document.getElementById('screen-reg-admin-chk').checked;
     const adminKey = document.getElementById('screen-reg-admin-key')?.value.trim();
 
     if (!name || pin.length < 4) return alert('সঠিক নাম ও ৪ সংখ্যার গোপন পিন দিন।');
+    if (!/^\+?\d{10,15}$/.test(phone)) return alert('সঠিক মোবাইল / ফোন নম্বর দিন (যেমন: 017XXXXXXXX)।');
+    if (state.members.some(m => normalizePhone(m.phone) === phone)) {
+      return alert('⚠️ এই ফোন নম্বর দিয়ে ইতিমধ্যেই একটি অ্যাকাউন্ট খোলা আছে! অনুগ্রহ করে লগইন করুন।');
+    }
 
     let isAdmin = false;
     if (wantsAdmin) {
@@ -314,17 +376,20 @@ function setupEventListeners() {
       isAdminUnlockedInSession = true;
     }
 
-    const newMember = { id: 'm_' + Date.now(), name, age, pin, isAdmin, photo: tempPhotoData || '' };
+    const deviceId = getDeviceId();
+    const newMember = { id: 'm_' + Date.now(), name, phone, age, pin, isAdmin, deviceId, photo: tempPhotoData || '' };
     state.members.push(newMember);
     currentLoggedInUser = newMember;
     localStorage.setItem('ih_current_user', JSON.stringify(currentLoggedInUser));
+    localStorage.setItem('ih_registered_member_id', newMember.id);
+    localStorage.removeItem('ih_manual_logout');
 
     saveState();
     document.getElementById('screen-reg-form').reset();
     tempPhotoData = '';
     document.getElementById('screen-photo-preview').innerHTML = '📷';
     evaluateScreen();
-    alert(`🎉 স্বাগতম ${name}! আপনার Ideal Home প্রোফাইল তৈরি হয়েছে।`);
+    alert(`🎉 স্বাগতম ${name}! আপনার Ideal Home প্রোফাইল তৈরি হয়েছে। পরের বার থেকে অটোমেটিক লগইন থাকবে।`);
   });
 
   // Login
@@ -340,6 +405,7 @@ function setupEventListeners() {
     currentLoggedInUser = member;
     if (member.isAdmin) isAdminUnlockedInSession = true;
     localStorage.setItem('ih_current_user', JSON.stringify(currentLoggedInUser));
+    localStorage.removeItem('ih_manual_logout');
     document.getElementById('screen-login-form').reset();
     evaluateScreen();
     alert(`✅ স্বাগতম ${member.name}!`);
@@ -425,12 +491,21 @@ function setupEventListeners() {
     e.preventDefault();
     if (!currentLoggedInUser) return;
     const newName = document.getElementById('edit-prof-name').value.trim();
+    const newPhone = normalizePhone(document.getElementById('edit-prof-phone')?.value);
     const newAge = parseInt(document.getElementById('edit-prof-age').value) || 22;
     const newPin = document.getElementById('edit-prof-pin').value.trim();
+
+    if (newPhone && !/^\+?\d{10,15}$/.test(newPhone)) {
+      return alert('সঠিক মোবাইল / ফোন নম্বর দিন।');
+    }
+    if (newPhone && state.members.some(m => m.id !== currentLoggedInUser.id && normalizePhone(m.phone) === newPhone)) {
+      return alert('এই ফোন নম্বরটি অন্য একজন সদস্য ব্যবহার করছেন!');
+    }
 
     const member = state.members.find(m => m.id === currentLoggedInUser.id);
     if (member) {
       if (newName) member.name = newName;
+      if (newPhone) member.phone = newPhone;
       member.age = newAge;
       if (newPin && newPin.length === 4) member.pin = newPin;
       if (tempEditPhotoData) { member.photo = tempEditPhotoData; tempEditPhotoData = ''; }
