@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="bn" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Ideal Home - মেস ও মিল ম্যানেজার</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#059669">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Hind Siliguri"', 'system-ui', 'sans-serif'] },
+          colors: {
+            emerald: { 50: '#ecfdf5', 500: '#10b981', 600: '#059669', 700: '#047857' }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+  <style>
+    body { font-family: 'Hind Siliguri', system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    .nav-btn.active { color: #10b981; font-weight: 700; }
+    .loading-screen { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: #0f172a; }
+    .loading-screen.hidden { display: none; }
+    .spinner { width: 48px; height: 48px; border: 4px solid #1e293b; border-top-color: #10b981; border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen selection:bg-emerald-500 selection:text-white">
+
+  <!-- LOADING SCREEN -->
+  <div id="loading-screen" class="loading-screen">
+    <div class="text-center space-y-4">
+      <div class="spinner mx-auto"></div>
+      <p class="text-sm text-slate-400">Ideal Home লোড হচ্ছে...</p>
+    </div>
+  </div>
+
+  <!-- ============================================== -->
+  <!-- 1. AUTH SCREEN (LOGIN & REGISTRATION) -->
+  <!-- ============================================== -->
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-b from-slate-950 via-slate-900 to-emerald-950/40 hidden">
+    <div class="max-w-md w-full space-y-4">
+
+      <!-- Brand Header -->
+      <div class="text-center space-y-2">
+        <div class="w-16 h-16 rounded-3xl bg-gradient-to-tr from-emerald-600 to-teal-500 mx-auto flex items-center justify-center text-3xl shadow-xl shadow-emerald-600/30">
+          🏠
+        </div>
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Ideal Home</h1>
+          <p class="text-xs sm:text-sm text-slate-300 font-medium">স্মার্ট মেস ও মিল ম্যানেজমেন্ট সিস্টেম</p>
+        </div>
+      </div>
+
+      <!-- App Install Notice -->
+      <div class="bg-gradient-to-r from-emerald-950/80 to-slate-900 border border-emerald-500/40 p-3.5 rounded-2xl flex items-center justify-between gap-3 shadow-lg">
+        <div class="space-y-0.5">
+          <p class="text-xs font-bold text-white flex items-center gap-1.5">
+            <span>📲</span>
+            <span>মোবাইলে অ্যাপ হিসেবে ইনস্টল করুন</span>
+          </p>
+          <p class="text-[11px] text-emerald-300">১-ক্লিক ইনস্টলেশন • আজীবন স্থায়ী</p>
+        </div>
+        <button onclick="triggerPwaInstall()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow whitespace-nowrap">
+          ইনস্টল করুন
+        </button>
+      </div>
+
+      <!-- Auth Container -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xl backdrop-blur-md">
+        
+        <!-- Tab Selector: Login vs Register -->
+        <div class="flex bg-slate-950 p-1 rounded-2xl mb-5 text-xs font-bold">
+          <button onclick="switchAuthTab('login')" id="auth-tab-log" class="flex-1 py-2 rounded-xl bg-emerald-600 text-white transition">
+            🔑 সদস্য লগইন
+          </button>
+          <button onclick="switchAuthTab('register')" id="auth-tab-reg" class="flex-1 py-2 rounded-xl text-slate-400 hover:text-white transition">
+            📝 নতুন সদস্য রেজিস্ট্রেশন
+          </button>
+        </div>
+
+        <!-- LOGIN FORM -->
+        <form id="screen-login-form" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">আপনার নাম নির্বাচন করুন:</label>
+            <select id="screen-login-member-select" class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500">
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">আপনার ৪ সংখ্যার গোপন পিন:</label>
+            <input type="password" id="screen-login-pin" maxlength="4" placeholder="••••" required class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3.5 py-2.5 text-center text-lg tracking-widest focus:ring-2 focus:ring-emerald-500">
+          </div>
+
+          <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-2xl text-sm transition shadow-lg shadow-emerald-600/30">
+            প্রোফাইলে প্রবেশ করুন →
+          </button>
+        </form>
+
+        <!-- REGISTRATION FORM -->
+        <form id="screen-reg-form" class="space-y-4 hidden">
+          <div class="flex flex-col items-center space-y-1.5">
+            <div class="relative group cursor-pointer" onclick="document.getElementById('screen-photo-input').click()">
+              <div id="screen-photo-preview" class="w-20 h-20 rounded-full bg-slate-800 border-2 border-emerald-500/60 flex items-center justify-center overflow-hidden text-2xl shadow-inner">
+                📷
+              </div>
+              <div class="absolute inset-0 bg-black/60 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition text-[11px] font-bold text-white">
+                ছবি দিন
+              </div>
+            </div>
+            <input type="file" id="screen-photo-input" accept="image/*" class="hidden" onchange="previewScreenPhoto(event)">
+            <p class="text-[11px] text-slate-400">নিজের ছবি আপলোড করুন</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">পূর্ণ নাম *</label>
+            <input type="text" id="screen-reg-name" placeholder="যেমন: শাফায়েত আহমেদ" required class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500">
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">বয়স *</label>
+              <input type="number" id="screen-reg-age" min="15" max="80" placeholder="যেমন: 22" required class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">লগইনের জন্য ৪ সংখ্যার পিন *</label>
+              <input type="password" id="screen-reg-pin" maxlength="4" placeholder="••••" required class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3.5 py-2.5 text-center text-base tracking-widest focus:ring-2 focus:ring-emerald-500">
+            </div>
+          </div>
+
+          <!-- Admin Registration -->
+          <div class="bg-slate-950/70 p-3 rounded-2xl border border-slate-800 space-y-2">
+            <div class="flex items-center space-x-2">
+              <input type="checkbox" id="screen-reg-admin-chk" onchange="toggleAdminKeyInput()" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 bg-slate-800 border-slate-700">
+              <label for="screen-reg-admin-chk" class="text-xs text-slate-300 font-medium">আমি মেসের অ্যাডমিন / ম্যানেজার</label>
+            </div>
+            <div id="admin-key-container" class="hidden pt-1">
+              <label class="block text-[11px] text-amber-300 mb-1">গোপন অ্যাডমিন অথরাইজেশন কোড দিন:</label>
+              <input type="password" id="screen-reg-admin-key" placeholder="অ্যাডমিন কোড" class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-1.5 text-xs focus:ring-2 focus:ring-amber-500">
+            </div>
+          </div>
+
+          <button type="submit" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold py-3 rounded-2xl text-sm transition shadow-lg shadow-emerald-600/30">
+            রেজিস্ট্রেশন সম্পন্ন করুন →
+          </button>
+        </form>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================== -->
+  <!-- 2. MAIN UNIFIED APP CONTAINER -->
+  <!-- ============================================== -->
+  <div id="main-app" class="hidden pb-24">
+
+    <!-- Top Header -->
+    <header class="bg-slate-900/95 backdrop-blur-md sticky top-0 z-40 border-b border-slate-800 px-4 py-2.5">
+      <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
+        <div class="flex items-center space-x-2">
+          <div class="w-9 h-9 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-lg shadow-md shadow-emerald-600/20">🏠</div>
+          <div>
+            <h1 class="text-base font-bold text-white tracking-tight leading-tight">Ideal Home</h1>
+            <p id="headerSubtitle" class="text-[10px] text-slate-400">মেস ও মিল হিসাব</p>
+          </div>
+        </div>
+        <div class="flex items-center space-x-2">
+          <button onclick="triggerPwaInstall()" class="flex items-center space-x-1 bg-emerald-950/70 border border-emerald-500/50 text-emerald-300 hover:bg-emerald-900/60 px-2.5 py-1.5 rounded-xl text-xs font-bold shadow-sm transition">
+            <span>📲</span><span class="hidden sm:inline">ইনস্টল</span>
+          </button>
+          <div class="flex items-center space-x-2 bg-slate-800/90 border border-slate-700 px-2.5 py-1.5 rounded-xl">
+            <div id="topUserAvatar" class="w-7 h-7 rounded-full bg-emerald-700 text-xs font-bold flex items-center justify-center overflow-hidden border border-slate-600">?</div>
+            <div class="text-left">
+              <p id="topUserName" class="text-xs font-bold text-white leading-tight">সদস্য</p>
+              <p id="topUserRole" class="text-[9px] text-emerald-400 font-semibold">মেম্বার</p>
+            </div>
+          </div>
+          <button onclick="logoutCurrentUser()" title="লগআউট" class="text-xs bg-slate-800 hover:bg-rose-950/50 text-slate-400 hover:text-rose-300 border border-slate-700 p-2 rounded-xl transition">✕</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTENT SECTIONS -->
+    <main class="max-w-4xl mx-auto p-4 space-y-5">
+
+      <!-- TAB 1: PERSONAL DASHBOARD -->
+      <section id="view-dashboard" class="space-y-4">
+        <div class="bg-gradient-to-r from-emerald-950/80 via-slate-900 to-teal-950/80 border border-emerald-700/30 p-4 sm:p-5 rounded-3xl shadow-xl flex items-center justify-between">
+          <div class="space-y-1">
+            <span class="text-xs font-semibold text-emerald-300">ব্যক্তিগত হিসাব বিবরণী</span>
+            <h2 id="personalWelcomeTitle" class="text-xl sm:text-2xl font-black text-white">স্বাগতম!</h2>
+            <p class="text-xs text-slate-400">এই মাসে আপনার ব্যক্তিগত মিল ও জমার সারাংশ</p>
+          </div>
+          <div class="text-4xl">📊</div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-slate-900/90 p-4 rounded-2xl border border-slate-800">
+            <p class="text-xs text-slate-400 font-medium">আমার কিস্তি জমা</p>
+            <p id="my-stat-deposit" class="text-xl sm:text-2xl font-bold text-emerald-400 mt-1">৳ 0</p>
+          </div>
+          <div class="bg-slate-900/90 p-4 rounded-2xl border border-slate-800">
+            <p class="text-xs text-slate-400 font-medium">আমার মোট মিল</p>
+            <p id="my-stat-meals" class="text-xl sm:text-2xl font-bold text-teal-400 mt-1">0 টি</p>
+          </div>
+          <div class="bg-slate-900/90 p-4 rounded-2xl border border-slate-800">
+            <p class="text-xs text-slate-400 font-medium">আমার মিল খরচ</p>
+            <p id="my-stat-cost" class="text-xl sm:text-2xl font-bold text-slate-200 mt-1">৳ 0</p>
+          </div>
+          <div class="bg-slate-900/90 p-4 rounded-2xl border border-slate-800">
+            <p class="text-xs text-slate-400 font-medium">আমার ব্যালেন্স</p>
+            <p id="my-stat-balance" class="text-xl sm:text-2xl font-bold text-emerald-400 mt-1">৳ 0</p>
+          </div>
+        </div>
+        <div class="bg-slate-900/70 border border-slate-800 p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div class="flex items-center space-x-2">
+            <span class="text-lg">⚡</span>
+            <div>
+              <p class="text-slate-400 font-medium">বর্তমান মেস মিল রেট:</p>
+              <p id="general-meal-rate" class="text-base font-bold text-amber-400">৳ 0.00 / মিল</p>
+            </div>
+          </div>
+          <div class="text-right">
+            <p class="text-slate-400 font-medium">আপনার বর্তমান অবস্থা:</p>
+            <p id="my-balance-status-badge" class="font-bold text-sm text-emerald-400">হিসাব ঠিক আছে</p>
+          </div>
+        </div>
+        <div class="bg-slate-900/90 p-4 rounded-2xl border border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white flex items-center gap-1.5"><span>🍽️</span><span>আজকের খাবার (আজকের স্ট্যাটাস)</span></h3>
+            <span id="today-date-badge" class="text-xs text-slate-400 bg-slate-800 px-2.5 py-1 rounded-full">আজ</span>
+          </div>
+          <div class="flex items-center justify-around bg-slate-950 p-3 rounded-2xl border border-slate-800/80">
+            <div class="text-center space-y-1">
+              <span class="text-xs text-slate-400">দুপুরের খাবার</span>
+              <button id="today-lunch-btn" onclick="toggleTodayLunch()" class="block mx-auto px-4 py-2 rounded-xl text-xs font-bold transition bg-emerald-600 text-white">☀️ চালু আছে (১)</button>
+            </div>
+            <div class="h-10 w-px bg-slate-800"></div>
+            <div class="text-center space-y-1">
+              <span class="text-xs text-slate-400">রাতের খাবার</span>
+              <button id="today-dinner-btn" onclick="toggleTodayDinner()" class="block mx-auto px-4 py-2 rounded-xl text-xs font-bold transition bg-indigo-600 text-white">🌙 চালু আছে (১)</button>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-400 text-center">না খেলে বাটনে ক্লিক করে বন্ধ (০) করুন। প্রতিদিন অটোমেটিক চালু থাকবে।</p>
+        </div>
+      </section>
+
+      <!-- TAB 2: MY MEAL TRACKER -->
+      <section id="view-meals" class="space-y-4 hidden">
+        <div class="bg-slate-900/90 p-4 rounded-2xl border border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-white flex items-center gap-1.5"><span>📅</span><span>আমার মিলের তালিকা ও ক্যালেন্ডার</span></h3>
+            <p class="text-[11px] text-slate-400">প্রতিদিনের খাবারের হিসাব স্বয়ংক্রিয়ভাবে চলছে</p>
+          </div>
+          <div class="flex items-center space-x-2">
+            <label class="text-xs text-slate-400">তারিখ:</label>
+            <input type="date" id="meal-date-picker" class="bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-1.5 text-xs sm:text-sm">
+          </div>
+        </div>
+        <div class="bg-slate-900/90 p-4 rounded-2xl border border-slate-800 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <div><p class="text-xs text-slate-400">নির্বাচিত তারিখের হিসাব:</p><p id="selected-date-display" class="text-sm font-bold text-white">আজ</p></div>
+            <div class="text-right"><p class="text-xs text-slate-400">এই দিনের মিল:</p><p id="selected-date-total-badge" class="text-base font-bold text-emerald-400">২ টি</p></div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div class="flex items-center space-x-2">
+              <button id="sel-lunch-btn" onclick="toggleSelectedDateLunch()" class="px-4 py-2 rounded-xl text-xs font-bold transition bg-emerald-600 text-white">☀️ দুপুর: চালু</button>
+              <button id="sel-dinner-btn" onclick="toggleSelectedDateDinner()" class="px-4 py-2 rounded-xl text-xs font-bold transition bg-indigo-600 text-white">🌙 রাত: চালু</button>
+            </div>
+            <div class="flex items-center space-x-2">
+              <span class="text-xs text-slate-400">মেহমান মিল:</span>
+              <input type="number" min="0" max="30" id="sel-custom-input" onchange="updateSelectedDateCustom(this.value)" class="w-14 bg-slate-800 border border-slate-700 text-center text-xs text-white rounded-lg py-1 px-1">
+            </div>
+          </div>
+        </div>
+        <div class="bg-slate-900/90 p-4 rounded-2xl border border-slate-800 space-y-2">
+          <h4 class="text-xs font-bold text-slate-300">সাম্প্রতিক মিলের রেকর্ড:</h4>
+          <div id="personal-recent-meals" class="space-y-1.5 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: MY BAZAAR EXPENSES -->
+      <section id="view-expenses" class="space-y-4 hidden">
+        <div class="bg-slate-900/90 p-4 sm:p-5 rounded-2xl border border-slate-800 shadow">
+          <h2 class="text-sm font-bold text-white mb-1 flex items-center gap-1.5"><span>🛒</span><span>বাজার খরচ যোগ করুন</span></h2>
+          <p class="text-xs text-slate-400 mb-3">আপনি বাজার করলে এখানে এন্ট্রি দিন (আপনার নাম <strong id="expense-logged-name" class="text-emerald-400">সদস্য</strong> স্বয়ংক্রিয়ভাবে সেভ হবে):</p>
+          <form id="expense-form" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div><label class="block text-xs text-slate-400 mb-1">তারিখ</label><input type="date" id="exp-date" required class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm"></div>
+              <div class="sm:col-span-2"><label class="block text-xs text-slate-400 mb-1">বাজারের বিবরণ</label><input type="text" id="exp-desc" placeholder="যেমন: চাল, তেল, মুরগি, আলু" required class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm"></div>
+            </div>
+            <div><label class="block text-xs text-slate-400 mb-1">খরচের পরিমাণ (টাকা ৳)</label><input type="number" id="exp-amount" min="1" placeholder="যেমন: 500" required class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm"></div>
+            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-sm transition shadow">+ বাজার খরচ সংরক্ষণ করুন</button>
+          </form>
+        </div>
+        <div class="bg-slate-900/90 p-4 rounded-2xl border border-slate-800">
+          <h3 class="text-sm font-bold text-white mb-2 flex items-center gap-1.5"><span>📜</span><span>আমার করা বাজার খরচের তালিকা</span></h3>
+          <p class="text-[11px] text-slate-400 mb-3">শুধু আপনার নিজের করা বাজারের ইতিহাস এখানে সংরক্ষিত:</p>
+          <div id="my-expenses-list" class="space-y-2 text-sm"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: ADMIN PANEL -->
+      <section id="view-admin" class="space-y-4 hidden">
+        <div id="unified-admin-gate" class="bg-slate-900 p-6 sm:p-8 rounded-3xl border border-amber-500/30 text-center space-y-4 shadow-xl">
+          <div class="w-16 h-16 rounded-2xl bg-amber-600/20 border border-amber-500/40 flex items-center justify-center text-3xl mx-auto shadow">👑</div>
+          <div>
+            <h3 class="text-base font-bold text-white">মাস্টার অ্যাডমিন কন্ট্রোল রুম</h3>
+            <p class="text-xs text-slate-400 mt-0.5">মেসের সম্পূর্ণ আর্থিক হিসাব পরিচালনা করতে অ্যাডমিন কোড দিন</p>
+          </div>
+          <form id="unified-admin-gate-form" class="max-w-xs mx-auto space-y-3">
+            <input type="password" id="unified-admin-pin" placeholder="গোপন পাসকোড দিন" required class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2.5 text-center text-lg tracking-widest focus:ring-2 focus:ring-amber-500">
+            <button type="submit" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm transition shadow-lg shadow-amber-600/30">আনলক করুন →</button>
+          </form>
+        </div>
+
+        <div id="unified-admin-content" class="space-y-5 hidden">
+          <div class="bg-gradient-to-r from-amber-950/60 via-slate-900 to-slate-900 border border-amber-500/30 p-4 rounded-2xl space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-amber-400">👑 সম্পূর্ণ মেস ওভারভিউ</span>
+              <span class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full">ম্যানেজার মোড</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-center">
+              <div class="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800"><p class="text-[10px] text-slate-400">মোট কিস্তি ফান্ড</p><p id="adm-total-dep" class="text-lg font-bold text-emerald-400">৳ 0</p></div>
+              <div class="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800"><p class="text-[10px] text-slate-400">মোট মেস বাজার</p><p id="adm-total-exp" class="text-lg font-bold text-rose-400">৳ 0</p></div>
+              <div class="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800"><p class="text-[10px] text-slate-400">মেসের মোট মিল</p><p id="adm-total-meals" class="text-lg font-bold text-teal-400">0 টি</p></div>
+              <div class="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800"><p class="text-[10px] text-slate-400">মিল রেট</p><p id="adm-meal-rate" class="text-lg font-bold text-amber-400">৳ 0.00</p></div>
+            </div>
+          </div>
+
+          <div class="bg-slate-900 p-4 sm:p-5 rounded-3xl border border-slate-800 shadow">
+            <h3 class="text-sm font-bold text-white mb-2 flex items-center gap-1.5"><span>💵</span><span>সদস্যের কিস্তির টাকা জমা এন্ট্রি</span></h3>
+            <form id="adm-dep-form" class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div><label class="block text-xs text-slate-400 mb-1">তারিখ</label><input type="date" id="adm-dep-date" required class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm"></div>
+                <div><label class="block text-xs text-slate-400 mb-1">সদস্যের নাম</label><select id="adm-dep-member-select" required class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm"></select></div>
+                <div><label class="block text-xs text-slate-400 mb-1">টাকার পরিমাণ (৳)</label><input type="number" id="adm-dep-amount" min="1" placeholder="যেমন: 2500" required class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm"></div>
+              </div>
+              <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-sm transition shadow">+ কিস্তির টাকা জমা রেকর্ড করুন</button>
+            </form>
+          </div>
+
+          <div class="bg-slate-900 rounded-3xl border border-slate-800 p-4 sm:p-5 shadow">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-white flex items-center gap-2"><span>📋</span><span>সকল সদস্যের আর্থিক ব্যালেন্স বিবরণী</span></h3>
+              <span id="adm-member-count" class="text-xs bg-slate-800 text-slate-400 px-2 py-0.5 rounded-full">০ জন সদস্য</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs sm:text-sm">
+                <thead class="bg-slate-950 text-slate-400 uppercase text-[10px]">
+                  <tr><th class="p-2.5 rounded-l-xl">সদস্য</th><th class="p-2.5 text-center">মিল</th><th class="p-2.5 text-right">কিস্তি</th><th class="p-2.5 text-right">খরচ</th><th class="p-2.5 text-right rounded-r-xl">ব্যালেন্স</th></tr>
+                </thead>
+                <tbody id="adm-summary-tbody" class="divide-y divide-slate-800"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-slate-900 rounded-3xl border border-slate-800 p-4 sm:p-5 shadow space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+              <div>
+                <h3 class="text-sm font-bold text-white flex items-center gap-1.5"><span>🍽️</span><span>মাস্টার মিল কন্ট্রোল</span></h3>
+                <p class="text-[11px] text-slate-400">অ্যাডমিন হিসেবে আপনি সবার খাবার সমন্বয় করতে পারবেন</p>
+              </div>
+              <input type="date" id="adm-meal-date-picker" class="bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-1.5 text-xs">
+            </div>
+            <div id="adm-meal-member-rows" class="space-y-2"></div>
+          </div>
+
+          <div class="bg-slate-900 rounded-3xl border border-slate-800 p-4 sm:p-5 shadow space-y-3">
+            <h3 class="text-sm font-bold text-white flex items-center gap-1.5"><span>🛒</span><span>সম্পূর্ণ মেসের বাজার খরচ অডিট</span></h3>
+            <div id="adm-all-expenses-list" class="space-y-2 text-xs"></div>
+          </div>
+
+          <div class="bg-slate-900 rounded-3xl border border-slate-800 p-4 sm:p-5 shadow space-y-4">
+            <h3 class="text-sm font-bold text-white flex items-center gap-1.5"><span>⚙️</span><span>অ্যাডমিন পাসকোড পরিবর্তন</span></h3>
+            <form id="adm-change-code-form" class="bg-slate-950 p-4 rounded-2xl border border-slate-800 flex flex-wrap items-center gap-3">
+              <div class="flex-1 min-w-[200px]">
+                <label class="block text-xs text-amber-300 font-semibold mb-1">নতুন গোপন কোড লিখুন:</label>
+                <input type="password" id="adm-new-passcode" placeholder="নতুন কোড" required class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500">
+              </div>
+              <button type="submit" class="bg-amber-600 hover:bg-amber-500 text-white font-bold px-4 py-2 rounded-xl text-xs sm:text-sm mt-4">কোড পরিবর্তন করুন</button>
+            </form>
+            <div class="flex flex-wrap gap-2 pt-2">
+              <button onclick="admExportBackup()" class="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-xl text-xs">📥 সম্পূর্ণ ডাটা ব্যাকআপ</button>
+              <button onclick="admResetMonth()" class="bg-rose-950/60 hover:bg-rose-900 border border-rose-800/50 text-rose-300 px-4 py-2 rounded-xl text-xs ml-auto">⚠️ নতুন মাসের খাতা শুরু (রিসেট)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: PROFILE -->
+      <section id="view-profile" class="space-y-4 hidden">
+        <div class="bg-slate-900/90 p-5 rounded-3xl border border-slate-800 text-center space-y-3">
+          <div id="my-profile-big-avatar" class="w-20 h-20 rounded-full mx-auto bg-emerald-700 text-2xl font-bold flex items-center justify-center overflow-hidden border-2 border-emerald-500 shadow-lg">?</div>
+          <div>
+            <h3 id="my-profile-name" class="text-lg font-bold text-white">সদস্য</h3>
+            <p id="my-profile-meta" class="text-xs text-slate-400">বয়স: ২৩ বছর • মেম্বার</p>
+          </div>
+          <button onclick="logoutCurrentUser()" class="bg-rose-950/60 hover:bg-rose-900 border border-rose-800/50 text-rose-300 px-4 py-2 rounded-xl text-xs font-semibold transition">লগআউট / প্রোফাইল পরিবর্তন</button>
+        </div>
+        <div class="bg-slate-900/90 p-5 rounded-3xl border border-slate-800 space-y-3">
+          <h4 class="text-sm font-bold text-white flex items-center gap-1.5"><span>✏️</span><span>প্রোফাইল তথ্য আপডেট করুন</span></h4>
+          <form id="edit-profile-form" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div><label class="block text-xs text-slate-400 mb-1">নাম</label><input type="text" id="edit-prof-name" required class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm"></div>
+              <div><label class="block text-xs text-slate-400 mb-1">বয়স</label><input type="number" id="edit-prof-age" min="15" max="80" required class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm"></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div><label class="block text-xs text-slate-400 mb-1">নতুন ৪ ডিজিটের পিন</label><input type="password" id="edit-prof-pin" maxlength="4" placeholder="••••" class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm"></div>
+              <div><label class="block text-xs text-slate-400 mb-1">নতুন ছবি (ঐচ্ছিক)</label><input type="file" id="edit-prof-photo" accept="image/*" onchange="previewEditPhoto(event)" class="w-full bg-slate-800 border border-slate-700 text-slate-300 rounded-xl px-3 py-1.5 text-xs"></div>
+            </div>
+            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm transition shadow">প্রোফাইল সেভ করুন</button>
+          </form>
+        </div>
+        <div class="bg-gradient-to-tr from-emerald-950/70 to-slate-900 p-5 rounded-3xl border border-emerald-500/40 shadow-xl space-y-3">
+          <div class="flex items-center space-x-3">
+            <span class="text-3xl">📱</span>
+            <div>
+              <h4 class="text-sm font-bold text-white">Ideal Home মোবাইল অ্যাপ ইনস্টলেশন</h4>
+              <p class="text-xs text-emerald-300">কোনো ফাইল রিডার বা জটিলতা ছাড়াই সরাসরি ফোনে অ্যাপ রাখুন</p>
+            </div>
+          </div>
+          <button onclick="triggerPwaInstall()" class="w-full text-center bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-2xl text-xs sm:text-sm shadow-lg shadow-emerald-600/30 transition">📲 এই ফোনে অ্যাপ ইনস্টল করুন</button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- BOTTOM NAV -->
+    <nav class="fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur-lg border-t border-slate-800 z-30 py-1 px-2">
+      <div class="max-w-md mx-auto flex items-center justify-around text-xs">
+        <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn active flex flex-col items-center py-1.5 px-3 rounded-xl transition text-slate-400"><span class="text-lg">📊</span><span class="text-[10px] mt-0.5">আমার হিসাব</span></button>
+        <button onclick="switchTab('meals')" id="nav-meals" class="nav-btn flex flex-col items-center py-1.5 px-3 rounded-xl transition text-slate-400"><span class="text-lg">🍽️</span><span class="text-[10px] mt-0.5">আমার মিল</span></button>
+        <button onclick="switchTab('expenses')" id="nav-expenses" class="nav-btn flex flex-col items-center py-1.5 px-3 rounded-xl transition text-slate-400"><span class="text-lg">🛒</span><span class="text-[10px] mt-0.5">আমার বাজার</span></button>
+        <button onclick="switchTab('admin')" id="nav-admin" class="nav-btn flex flex-col items-center py-1.5 px-3 rounded-xl transition text-slate-400"><span class="text-lg">👑</span><span class="text-[10px] mt-0.5">অ্যাডমিন</span></button>
+        <button onclick="switchTab('profile')" id="nav-profile" class="nav-btn flex flex-col items-center py-1.5 px-3 rounded-xl transition text-slate-400"><span class="text-lg">👤</span><span class="text-[10px] mt-0.5">প্রোফাইল</span></button>
+      </div>
+    </nav>
+
+  </div>
+
+  <!-- DEPOSIT HISTORY MODAL -->
+  <div id="adm-deposit-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+        <div><h3 id="adm-dep-modal-title" class="text-sm font-bold text-white">সদস্যের জমার ইতিহাস</h3><p class="text-[11px] text-slate-400">কোন দিন কত টাকা দিয়েছে</p></div>
+        <button onclick="closeAdminDepositModal()" class="text-slate-400 hover:text-white p-1">✕</button>
+      </div>
+      <div id="adm-dep-modal-list" class="space-y-2 max-h-64 overflow-y-auto text-xs"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
