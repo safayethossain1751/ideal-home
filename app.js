@@ -465,6 +465,7 @@ function setupEventListeners() {
     showToast(`স্বাগতম ${member.name}`);
   });
 
+  initBazaarSerialRows();
   const expForm = document.getElementById('expense-form');
   const expDate = document.getElementById('exp-date');
   expDate.value = getTodayStr();
@@ -472,16 +473,32 @@ function setupEventListeners() {
     e.preventDefault();
     if (!currentLoggedInUser) return;
     const date = expDate.value;
-    const desc = document.getElementById('exp-desc').value.trim();
-    const amount = parseFloat(document.getElementById('exp-amount').value) || 0;
-    if (amount <= 0) return showToast('সঠিক টাকার পরিমাণ দিন', 'error');
+    const rows = document.querySelectorAll('#bazaar-serial-rows .bazaar-row');
+    const items = [];
+    let totalAmount = 0;
 
-    state.expenses.unshift({ id: Date.now().toString(), date, memberId: currentLoggedInUser.id, desc, amount });
+    rows.forEach((row) => {
+      const name = row.querySelector('.bz-name')?.value.trim() || '';
+      const rate = row.querySelector('.bz-rate')?.value.trim() || '';
+      const amt = parseFloat(row.querySelector('.bz-amt')?.value) || 0;
+      if (name || amt > 0) {
+        if (!name || amt <= 0) return;
+        items.push({ name, rate, amount: amt });
+        totalAmount += amt;
+      }
+    });
+
+    if (items.length === 0 || totalAmount <= 0) {
+      return showToast('কমপক্ষে ১টি পণ্যের নাম ও টাকা দিন', 'error');
+    }
+
+    const desc = items.map((it, idx) => `${idx + 1}. ${it.name}${it.rate ? ` (${it.rate})` : ''} — ৳${it.amount}`).join(' | ');
+    state.expenses.unshift({ id: Date.now().toString(), date, memberId: currentLoggedInUser.id, desc, items, amount: totalAmount });
     saveState();
-    expForm.reset();
+    initBazaarSerialRows();
     expDate.value = getTodayStr();
     renderAll();
-    showToast('বাজার খরচ সেভ হয়েছে');
+    showToast(`বাজার খরচ সেভ হয়েছে (মোট ৳${totalAmount})`);
   });
 
   document.getElementById('unified-admin-gate-form').addEventListener('submit', (e) => {
@@ -685,37 +702,68 @@ function renderAll() {
   renderAdminSection(stats);
 }
 
+const MONTHLY_FEE = 4000;
+
+function getDepositSignal(deposit) {
+  const due = Math.max(0, MONTHLY_FEE - deposit);
+  if (deposit >= 3500) {
+    return {
+      cls: 'rate-anim-green',
+      dot: 'bg-emerald-400',
+      ping: 'status-dot-ping bg-emerald-400',
+      bar: 'bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500',
+      badgeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+      badgeText: due === 0 ? 'সবুজ বাতি • পরিশোধিত' : 'সবুজ বাতি • ভালো জমা',
+      dueText: due === 0 ? '৳ ৪,০০০ পরিশোধিত ✓' : `আরও বাকি: ৳ ${due.toLocaleString()}`
+    };
+  }
+  if (deposit >= 2700) {
+    return {
+      cls: 'rate-anim-yellow',
+      dot: 'bg-amber-400',
+      ping: 'status-dot-ping bg-amber-400',
+      bar: 'bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500',
+      badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+      badgeText: 'হলুদ বাতি • আরও জমা দিন',
+      dueText: `আরও বাকি: ৳ ${due.toLocaleString()}`
+    };
+  }
+  return {
+    cls: 'rate-anim-red',
+    dot: 'bg-rose-500',
+    ping: 'status-dot-ping bg-rose-500',
+    bar: 'bg-gradient-to-r from-rose-600 via-red-400 to-rose-600',
+    badgeCls: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+    badgeText: 'লাল সিগন্যাল • টাকা অ্যাড করুন',
+    dueText: `আরও অ্যাড করতে হবে: ৳ ${due.toLocaleString()}`
+  };
+}
+
 function renderPersonalDashboard(stats) {
-  const s = stats.memberStats[currentLoggedInUser.id] || { meals: 0, deposit: 0, cost: 0, balance: 0 };
+  const s = stats.memberStats[currentLoggedInUser.id] || { meals: 0, deposit: 0 };
   document.getElementById('personalWelcomeTitle').textContent = currentLoggedInUser.name;
   document.getElementById('dash-month-badge').textContent = formatMonthBn(stats.ym);
   document.getElementById('my-stat-deposit').textContent = `৳ ${s.deposit.toLocaleString()}`;
   document.getElementById('my-stat-meals').textContent = `${s.meals} টি`;
-  document.getElementById('my-stat-cost').textContent = `৳ ${s.cost.toFixed(0)}`;
 
-  const balEl = document.getElementById('my-stat-balance');
-  const statusBadge = document.getElementById('my-balance-status-badge');
-  if (s.balance >= 0) {
-    balEl.textContent = `+ ৳ ${Math.abs(s.balance).toFixed(0)}`;
-    balEl.className = 'text-2xl sm:text-3xl font-bold tabular-nums text-emerald-400 mt-0.5';
-    statusBadge.textContent = `মেস থেকে পাবেন ৳ ${Math.abs(s.balance).toFixed(0)}`;
-    statusBadge.className = 'text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
-  } else {
-    balEl.textContent = `- ৳ ${Math.abs(s.balance).toFixed(0)}`;
-    balEl.className = 'text-2xl sm:text-3xl font-bold tabular-nums text-rose-400 mt-0.5';
-    statusBadge.textContent = `মেসকে দিতে হবে ৳ ${Math.abs(s.balance).toFixed(0)}`;
-    statusBadge.className = 'text-xs font-semibold px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30';
-  }
+  const sig = getDepositSignal(s.deposit);
+  const pct = Math.min(100, Math.round((s.deposit / MONTHLY_FEE) * 100));
 
-  // Animated Rate Card
-  const zone = getRateZone(stats.mealRate);
-  document.getElementById('dash-rate-card').className = `${zone.cls} rounded-2xl p-4 flex items-center justify-between gap-3 transition-all`;
-  document.getElementById('dash-rate-dot').className = `relative inline-flex rounded-full h-3.5 w-3.5 ${zone.dot}`;
-  document.getElementById('dash-rate-ping').className = zone.ping === 'hidden' ? 'hidden' : `absolute inline-flex h-full w-full rounded-full opacity-75 ${zone.ping}`;
-  document.getElementById('general-meal-rate').textContent = `৳ ${stats.mealRate.toFixed(2)} / মিল`;
-  const rBadge = document.getElementById('dash-rate-badge');
-  rBadge.textContent = zone.label;
-  rBadge.className = `inline-block text-[11px] font-semibold px-2.5 py-1 rounded-lg border ${zone.badgeCls}`;
+  document.getElementById('dash-deposit-signal-card').className = `${sig.cls} rounded-xl p-4 space-y-3 transition-all`;
+  document.getElementById('dash-signal-dot').className = `relative inline-flex rounded-full h-4 w-4 ${sig.dot}`;
+  document.getElementById('dash-signal-ping').className = `absolute inline-flex h-full w-full rounded-full opacity-75 ${sig.ping}`;
+  document.getElementById('my-stat-due').textContent = sig.dueText;
+
+  const badge = document.getElementById('dash-signal-badge');
+  badge.textContent = sig.badgeText;
+  badge.className = `text-[11px] font-semibold px-2.5 py-1 rounded-lg border shrink-0 ${sig.badgeCls}`;
+
+  const bar = document.getElementById('dash-deposit-progress');
+  bar.className = `h-full rounded-full transition-all duration-500 progress-shimmer ${sig.bar}`;
+  bar.style.width = `${pct}%`;
+
+  document.getElementById('dash-deposit-submsg').textContent = `মোট জমা: ৳ ${s.deposit.toLocaleString()} / ৳ ৪,০০০`;
+  document.getElementById('dash-deposit-pct').textContent = `${pct}%`;
 
   // Today's Quick Toggles
   const today = getTodayStr();
@@ -850,6 +898,58 @@ function stepKhataCustom(date, delta) {
   const meal = getOrInitMealEntry(date, currentLoggedInUser.id);
   meal.custom = Math.max(0, Math.min(20, (parseInt(meal.custom) || 0) + delta));
   saveState(); renderAll();
+}
+
+// Serial Bazaar Rows (1, 2, 3, 4...)
+const BN_NUMS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+function toBnNum(n) {
+  return String(n).split('').map(c => BN_NUMS[c] || c).join('');
+}
+
+function initBazaarSerialRows() {
+  const container = document.getElementById('bazaar-serial-rows');
+  if (!container) return;
+  container.innerHTML = '';
+  for (let i = 0; i < 4; i++) addBazaarRow();
+  updateBazaarLiveTotal();
+}
+
+function addBazaarRow() {
+  const container = document.getElementById('bazaar-serial-rows');
+  if (!container) return;
+  const idx = container.children.length + 1;
+  const row = document.createElement('div');
+  row.className = 'bazaar-row grid grid-cols-12 gap-1.5 items-center';
+  row.innerHTML = `
+    <div class="col-span-1 text-center text-xs font-bold text-slate-400 bz-idx">${toBnNum(idx)}</div>
+    <input type="text" placeholder="যেমন: চাল / মাছ" class="bz-name col-span-5 bg-slate-950 border border-slate-700 text-white rounded-lg px-2.5 py-2 text-xs focus:outline-none focus:border-emerald-500">
+    <input type="text" placeholder="২ কেজি / ৮০৳" class="bz-rate col-span-3 bg-slate-950 border border-slate-700 text-slate-200 rounded-lg px-2 py-2 text-xs focus:outline-none focus:border-emerald-500">
+    <div class="col-span-3 flex items-center gap-1">
+      <input type="number" min="0" placeholder="৳" oninput="updateBazaarLiveTotal()" class="bz-amt w-full bg-slate-950 border border-slate-700 text-white rounded-lg px-2 py-2 text-xs text-right tabular-nums focus:outline-none focus:border-emerald-500">
+      <button type="button" onclick="removeBazaarRow(this)" class="text-slate-500 hover:text-rose-400 text-xs px-1">✕</button>
+    </div>
+  `;
+  container.appendChild(row);
+}
+
+function removeBazaarRow(btn) {
+  const container = document.getElementById('bazaar-serial-rows');
+  if (!container || container.children.length <= 1) return;
+  btn.closest('.bazaar-row')?.remove();
+  Array.from(container.children).forEach((r, i) => {
+    const idxEl = r.querySelector('.bz-idx');
+    if (idxEl) idxEl.textContent = toBnNum(i + 1);
+  });
+  updateBazaarLiveTotal();
+}
+
+function updateBazaarLiveTotal() {
+  let sum = 0;
+  document.querySelectorAll('#bazaar-serial-rows .bz-amt').forEach(inp => {
+    sum += parseFloat(inp.value) || 0;
+  });
+  const el = document.getElementById('bazaar-live-total');
+  if (el) el.textContent = `৳ ${sum.toLocaleString()}`;
 }
 
 // My Expenses

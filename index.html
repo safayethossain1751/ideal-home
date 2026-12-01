@@ -55,7 +55,23 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* Meal Rate Status Animations */
+    /* Smooth tab & card transitions */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tab-animate { animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
+
+    @keyframes shimmerBar {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .progress-shimmer {
+      background-size: 200% 100%;
+      animation: shimmerBar 2.5s linear infinite;
+    }
+
+    /* Payment & Rate Status Animations */
     @keyframes pulseGlowGreen {
       0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35); border-color: rgba(16, 185, 129, 0.45); }
       50% { box-shadow: 0 0 18px 2px rgba(16, 185, 129, 0.25); border-color: rgba(52, 211, 153, 0.85); }
@@ -280,61 +296,63 @@
     <!-- CONTENT -->
     <main class="max-w-4xl mx-auto p-3.5 sm:p-5 space-y-4">
 
-      <!-- TAB 1: DASHBOARD (আমার হিসাব) -->
-      <section id="view-dashboard" class="space-y-4">
+      <!-- TAB 1: DASHBOARD (আমার হিসাব — সহজ ও পরিষ্কার) -->
+      <section id="view-dashboard" class="space-y-4 tab-animate">
 
-        <!-- Net Balance Hero Card -->
+        <!-- Personal Monthly 4000 TK Target & Signal Card -->
         <div class="card rounded-2xl p-4 sm:p-5 space-y-4">
           <div class="flex items-start justify-between gap-3">
             <div>
-              <p class="text-xs text-slate-400">নমস্কার / আসসালামু আলাইকুম</p>
+              <p class="text-xs text-slate-400">আসসালামু আলাইকুম</p>
               <h2 id="personalWelcomeTitle" class="text-lg sm:text-xl font-bold text-white">স্বাগতম!</h2>
             </div>
             <span id="dash-month-badge" class="text-[11px] font-medium bg-slate-800 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700">চলতি মাস</span>
           </div>
 
-          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p class="text-xs text-slate-400">আপনার বর্তমান ব্যালেন্স</p>
-              <p id="my-stat-balance" class="text-2xl sm:text-3xl font-bold tabular-nums text-emerald-400 mt-0.5">৳ 0</p>
+          <!-- Animated Traffic-Light Payment Signal Card (Green >=3500 | Yellow 2700-3499 | Red <2700) -->
+          <div id="dash-deposit-signal-card" class="rate-anim-neutral rounded-xl p-4 space-y-3 transition-all">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="relative flex h-4 w-4 shrink-0">
+                  <span id="dash-signal-ping" class="status-dot-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span id="dash-signal-dot" class="relative inline-flex rounded-full h-4 w-4 bg-emerald-500"></span>
+                </div>
+                <div>
+                  <p class="text-xs text-slate-300">মাসিক নির্ধারিত ৪,০০০ টাকা থেকে আপনার অবস্থা</p>
+                  <p id="my-stat-due" class="text-xl sm:text-2xl font-bold tabular-nums text-white mt-0.5">বাকি: ৳ ৪,০০০</p>
+                </div>
+              </div>
+              <span id="dash-signal-badge" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 shrink-0">
+                জমা হয়নি
+              </span>
             </div>
-            <div id="my-balance-status-badge" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              হিসাব সমান
+
+            <!-- Animated Progress Bar -->
+            <div class="space-y-1.5">
+              <div class="w-full h-2.5 bg-slate-950/90 rounded-full overflow-hidden border border-slate-800">
+                <div id="dash-deposit-progress" class="h-full rounded-full transition-all duration-500 progress-shimmer" style="width: 0%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-300 tabular-nums">
+                <span id="dash-deposit-submsg">মোট জমা: ৳ ০ / ৳ ৪,০০০</span>
+                <span id="dash-deposit-pct" class="font-semibold">0%</span>
+              </div>
             </div>
           </div>
 
-          <!-- 3 Key Numbers -->
+          <!-- 3 Simple Personal Cards (NO meal rate shown) -->
           <div class="grid grid-cols-3 gap-2.5 text-center">
-            <div class="bg-slate-950/70 border border-slate-800/80 p-3 rounded-xl">
-              <p class="text-[11px] text-slate-400">কিস্তি জমা</p>
+            <div class="bg-slate-950/75 border border-slate-800/80 p-3 rounded-xl">
+              <p class="text-[11px] text-slate-400">মাসিক নির্ধারিত</p>
+              <p class="text-base sm:text-lg font-bold tabular-nums text-slate-200 mt-0.5">৳ ৪,০০০</p>
+            </div>
+            <div class="bg-slate-950/75 border border-slate-800/80 p-3 rounded-xl">
+              <p class="text-[11px] text-slate-400">আপনার জমা</p>
               <p id="my-stat-deposit" class="text-base sm:text-lg font-bold tabular-nums text-emerald-400 mt-0.5">৳ 0</p>
             </div>
-            <div class="bg-slate-950/70 border border-slate-800/80 p-3 rounded-xl">
-              <p class="text-[11px] text-slate-400">মোট মিল</p>
-              <p id="my-stat-meals" class="text-base sm:text-lg font-bold tabular-nums text-teal-400 mt-0.5">0</p>
+            <div class="bg-slate-950/75 border border-slate-800/80 p-3 rounded-xl">
+              <p class="text-[11px] text-slate-400">এই মাসের মিল</p>
+              <p id="my-stat-meals" class="text-base sm:text-lg font-bold tabular-nums text-teal-400 mt-0.5">0 টি</p>
             </div>
-            <div class="bg-slate-950/70 border border-slate-800/80 p-3 rounded-xl">
-              <p class="text-[11px] text-slate-400">মিল খরচ</p>
-              <p id="my-stat-cost" class="text-base sm:text-lg font-bold tabular-nums text-slate-200 mt-0.5">৳ 0</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Animated Meal Rate Card (Green 35-45 / Yellow 45-55 / Red 55-60+) -->
-        <div id="dash-rate-card" class="rate-anim-neutral rounded-2xl p-4 flex items-center justify-between gap-3 transition-all">
-          <div class="flex items-center gap-3">
-            <div class="relative flex h-3.5 w-3.5 shrink-0">
-              <span id="dash-rate-ping" class="status-dot-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span id="dash-rate-dot" class="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500"></span>
-            </div>
-            <div>
-              <p class="text-xs text-slate-300">বর্তমান মেস মিল রেট</p>
-              <p id="general-meal-rate" class="text-xl sm:text-2xl font-bold tabular-nums text-white leading-tight">৳ 0.00</p>
-            </div>
-          </div>
-          <div class="text-right">
-            <span id="dash-rate-badge" class="inline-block text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">হিসাব শুরু হয়নি</span>
-            <p class="text-[10px] text-slate-400 mt-1">৩৫–৪৫৳ সবুজ • ৪৫–৫৫৳ হলুদ • ৫৫+৳ লাল</p>
           </div>
         </div>
 
@@ -345,13 +363,13 @@
               <h3 class="text-sm font-bold text-white">আজকের খাবার</h3>
               <p id="today-date-badge" class="text-[11px] text-slate-400">আজ</p>
             </div>
-            <button onclick="switchTab('meals')" class="text-xs text-emerald-400 hover:text-emerald-300 font-medium">
+            <button onclick="switchTab('meals')" class="text-xs text-emerald-400 hover:text-emerald-300 font-medium active:scale-95 transition">
               পুরো মাসের খাতা →
             </button>
           </div>
 
           <div class="grid grid-cols-2 gap-3">
-            <button id="today-lunch-btn" onclick="toggleTodayLunch()" class="flex items-center justify-between p-3.5 rounded-xl border transition">
+            <button id="today-lunch-btn" onclick="toggleTodayLunch()" class="flex items-center justify-between p-3.5 rounded-xl border transition active:scale-[0.98]">
               <div class="text-left">
                 <p class="text-xs font-semibold">দুপুরের খাবার</p>
                 <p id="today-lunch-sub" class="text-[11px] opacity-80">চালু (১)</p>
@@ -361,7 +379,7 @@
               </span>
             </button>
 
-            <button id="today-dinner-btn" onclick="toggleTodayDinner()" class="flex items-center justify-between p-3.5 rounded-xl border transition">
+            <button id="today-dinner-btn" onclick="toggleTodayDinner()" class="flex items-center justify-between p-3.5 rounded-xl border transition active:scale-[0.98]">
               <div class="text-left">
                 <p class="text-xs font-semibold">রাতের খাবার</p>
                 <p id="today-dinner-sub" class="text-[11px] opacity-80">চালু (১)</p>
@@ -423,20 +441,44 @@
         </div>
       </section>
 
-      <!-- TAB 3: BAZAAR EXPENSES -->
-      <section id="view-expenses" class="space-y-4 hidden">
-        <div class="card rounded-2xl p-4 sm:p-5 space-y-3">
-          <div>
-            <h2 class="text-base font-bold text-white">বাজার খরচ এন্ট্রি</h2>
-            <p class="text-xs text-slate-400">খরচকারীর নাম: <strong id="expense-logged-name" class="text-emerald-400">সদস্য</strong></p>
-          </div>
-          <form id="expense-form" class="space-y-3">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div><label class="block text-xs text-slate-400 mb-1">তারিখ</label><input type="date" id="exp-date" required class="w-full bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500"></div>
-              <div class="sm:col-span-2"><label class="block text-xs text-slate-400 mb-1">বাজারের বিবরণ</label><input type="text" id="exp-desc" placeholder="যেমন: চাল, ডাল, মুরগি, তেল" required class="w-full bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500"></div>
+      <!-- TAB 3: SERIAL BAZAAR EXPENSES (১, ২, ৩ সিরিয়াল বাজার হিসাব) -->
+      <section id="view-expenses" class="space-y-4 hidden tab-animate">
+        <div class="card rounded-2xl p-4 sm:p-5 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-white">বাজার খরচ এন্ট্রি (সিরিয়াল তালিকা)</h2>
+              <p class="text-xs text-slate-400">খরচকারীর নাম: <strong id="expense-logged-name" class="text-emerald-400">সদস্য</strong></p>
             </div>
-            <div><label class="block text-xs text-slate-400 mb-1">মোট টাকা (৳)</label><input type="number" id="exp-amount" min="1" placeholder="৫০০" required class="w-full bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500"></div>
-            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 rounded-xl text-sm transition">বাজার খরচ সেভ করুন</button>
+            <input type="date" id="exp-date" required class="bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-emerald-500">
+          </div>
+
+          <form id="expense-form" class="space-y-3">
+            <!-- Header Labels -->
+            <div class="grid grid-cols-12 gap-1.5 text-[11px] text-slate-400 px-1">
+              <div class="col-span-1 text-center">নং</div>
+              <div class="col-span-5">বাজারের বিবরণ</div>
+              <div class="col-span-3">কেজি/রেট (ঐচ্ছিক)</div>
+              <div class="col-span-3 text-right pr-6">টাকা (৳)</div>
+            </div>
+
+            <!-- Serial Rows Container -->
+            <div id="bazaar-serial-rows" class="space-y-2">
+              <!-- Populated by JS with rows 1, 2, 3, 4... -->
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <button type="button" onclick="addBazaarRow()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold px-3 py-2 rounded-xl transition active:scale-95">
+                + আরও লাইন যোগ
+              </button>
+              <div class="text-right">
+                <span class="text-[11px] text-slate-400">মোট হিসাব: </span>
+                <span id="bazaar-live-total" class="text-base font-bold tabular-nums text-emerald-400">৳ ০</span>
+              </div>
+            </div>
+
+            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 rounded-xl text-sm transition active:scale-[0.99] shadow-lg shadow-emerald-600/20">
+              ১ ক্লিকে বাজার খরচ সেভ করুন
+            </button>
           </form>
         </div>
 
@@ -564,8 +606,8 @@
         </div>
       </section>
 
-      <!-- TAB 5: PROFILE -->
-      <section id="view-profile" class="space-y-4 hidden">
+      <!-- TAB 5: PROFILE & MESS CONTACTS -->
+      <section id="view-profile" class="space-y-4 hidden tab-animate">
         <div class="card p-5 rounded-2xl text-center space-y-3">
           <div id="my-profile-big-avatar" class="w-20 h-20 rounded-full mx-auto bg-emerald-700 text-2xl font-bold flex items-center justify-center overflow-hidden border-2 border-emerald-500 shadow">?</div>
           <div>
@@ -573,6 +615,37 @@
             <p id="my-profile-meta" class="text-xs text-slate-400">মেম্বার</p>
           </div>
           <button onclick="logoutCurrentUser()" class="bg-rose-950/60 hover:bg-rose-900 border border-rose-800/50 text-rose-300 px-4 py-2 rounded-xl text-xs font-semibold transition">লগআউট</button>
+        </div>
+
+        <!-- Mess Authority Profile (Manager & Porichalok) -->
+        <div class="card p-5 rounded-2xl space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-sm font-bold text-white">মেস প্রোফাইল ও যোগাযোগ</h4>
+            <span class="text-[11px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-lg">Ideal Home</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex items-center justify-between gap-2">
+              <div>
+                <p class="text-[10px] font-semibold text-amber-400 uppercase tracking-wide">মেস ম্যানেজার</p>
+                <p class="text-sm font-bold text-white mt-0.5">Safayet Hossain</p>
+                <p class="text-xs text-slate-400 tabular-nums">01805209334</p>
+              </div>
+              <a href="tel:01805209334" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition active:scale-95 shrink-0">
+                কল করুন
+              </a>
+            </div>
+
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex items-center justify-between gap-2">
+              <div>
+                <p class="text-[10px] font-semibold text-emerald-400 uppercase tracking-wide">মেস পরিচালক</p>
+                <p class="text-sm font-bold text-white mt-0.5">Md Minhajur Rahman</p>
+                <p class="text-xs text-slate-400 tabular-nums">01779991679</p>
+              </div>
+              <a href="tel:01779991679" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition active:scale-95 shrink-0">
+                কল করুন
+              </a>
+            </div>
+          </div>
         </div>
 
         <div class="card p-5 rounded-2xl space-y-3">
