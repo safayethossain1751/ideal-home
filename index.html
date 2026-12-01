@@ -264,8 +264,42 @@
 
     <main class="max-w-4xl mx-auto p-3.5 sm:p-5 space-y-4">
 
-      <!-- TAB 1: DASHBOARD (আমার হিসাব) -->
+      <!-- TAB 1: DASHBOARD (আমার হিসাব ও কুইক অ্যাকশন) -->
       <section id="view-dashboard" class="space-y-4 tab-animate">
+
+        <!-- 1-Click Front Bazaar & Quick Dashboard Shortcuts -->
+        <div class="space-y-2.5">
+          <button onclick="switchTab('expenses')" class="w-full text-left bg-gradient-to-r from-emerald-600/25 via-emerald-950/60 to-slate-900 hover:from-emerald-600/35 border border-emerald-500/45 rounded-2xl p-4 flex items-center justify-between gap-3 transition active:scale-[0.99] shadow-lg">
+            <div class="flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-600/30">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+              </div>
+              <div>
+                <p class="text-sm sm:text-base font-bold text-white leading-tight">বাজার খরচ যোগ করুন</p>
+                <p class="text-[11px] text-emerald-300 mt-0.5">১ ক্লিকে সিরিয়াল বাজার এন্ট্রি • <span id="dash-my-bazaar" class="font-semibold tabular-nums">আমার বাজার: ৳ ০</span></p>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="inline-block bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-xl">এন্ট্রি দিন →</span>
+            </div>
+          </button>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="switchTab('meals')" class="card hover:border-slate-700 rounded-xl p-2.5 text-center transition active:scale-95">
+              <p class="text-xs font-semibold text-white">হাজিরা খাতা</p>
+              <p class="text-[10px] text-slate-400 mt-0.5">মাসিক মিল</p>
+            </button>
+            <button onclick="switchTab('admin')" class="card hover:border-slate-700 rounded-xl p-2.5 text-center transition active:scale-95">
+              <p class="text-xs font-semibold text-white">ম্যানেজার</p>
+              <p id="dash-mess-bazaar" class="text-[10px] text-amber-400 mt-0.5 tabular-nums">বাজার: ৳ ০</p>
+            </button>
+            <button onclick="switchTab('profile')" class="card hover:border-slate-700 rounded-xl p-2.5 text-center transition active:scale-95">
+              <p class="text-xs font-semibold text-white">মেস কল</p>
+              <p class="text-[10px] text-emerald-400 mt-0.5">ম্যানেজার ও প্রোফাইল</p>
+            </button>
+          </div>
+        </div>
+
         <div class="card rounded-2xl p-4 sm:p-5 space-y-4">
           <div class="flex items-start justify-between gap-3">
             <div>

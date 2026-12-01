@@ -744,6 +744,12 @@ function renderAll() {
 
 function renderPersonalDashboard(stats) {
   const s = stats.memberStats[currentLoggedInUser.id] || { meals: 0, deposit: 0 };
+  const myBazaarTotal = stats.monthExpenses.filter(e => e.memberId === currentLoggedInUser.id).reduce((a, c) => a + c.amount, 0);
+  const myBzEl = document.getElementById('dash-my-bazaar');
+  const messBzEl = document.getElementById('dash-mess-bazaar');
+  if (myBzEl) myBzEl.textContent = `আমার বাজার: ৳ ${myBazaarTotal.toLocaleString()}`;
+  if (messBzEl) messBzEl.textContent = `মেস বাজার: ৳ ${stats.totalExpense.toLocaleString()}`;
+
   document.getElementById('personalWelcomeTitle').textContent = currentLoggedInUser.name;
   document.getElementById('dash-month-badge').textContent = formatMonthBn(stats.ym);
   document.getElementById('my-stat-deposit').textContent = `৳ ${s.deposit.toLocaleString()}`;
