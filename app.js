@@ -1,5 +1,5 @@
 // ============================================================
-// Ideal Home - Firebase Realtime Database & Monthly Khata App
+// Ideal Home - Firebase Realtime Database & Pro Mess Manager
 // ============================================================
 
 const FIREBASE_CONFIG = {
@@ -16,12 +16,24 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const db = firebase.database();
 const dataRef = db.ref('messData');
 
+const MONTHLY_FEE = 4000;
+const BN_DAYS = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি'];
+const BN_MONTHS = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+const BN_NUMS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+
+function toBnNum(n) {
+  return String(n).split('').map(c => BN_NUMS[c] !== undefined ? BN_NUMS[c] : c).join('');
+}
+
 function getTodayStr() {
   const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function formatMonthBn(ym) {
+  if (!ym || !ym.includes('-')) return ym;
+  const [y, m] = ym.split('-');
+  return `${BN_MONTHS[parseInt(m, 10) - 1] || m} ${y}`;
 }
 
 let state = {
@@ -29,6 +41,7 @@ let state = {
   meals: {},
   expenses: [],
   deposits: [],
+  notifications: [],
   adminCode: '1751',
   selectedDate: getTodayStr(),
   selectedMonth: getTodayStr().slice(0, 7)
@@ -41,30 +54,19 @@ let tempEditPhotoData = '';
 let deferredPrompt = null;
 let firebaseConnected = false;
 let toastTimer = null;
+let lastNotifCount = -1;
 
-const BN_DAYS = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি'];
-const BN_MONTHS = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
-
-function formatMonthBn(ym) {
-  if (!ym || !ym.includes('-')) return ym;
-  const [y, m] = ym.split('-');
-  return `${BN_MONTHS[parseInt(m, 10) - 1] || m} ${y}`;
-}
-
-// Non-blocking Toast instead of repetitive browser alert() popups
 function showToast(msg, type = 'success') {
   const el = document.getElementById('app-toast');
   const msgEl = document.getElementById('app-toast-msg');
   const dot = document.getElementById('app-toast-dot');
   if (!el || !msgEl) return;
-
   msgEl.textContent = msg;
   dot.className = 'w-2.5 h-2.5 rounded-full shrink-0 ' + (
     type === 'error' ? 'bg-rose-500' : type === 'warn' ? 'bg-amber-400' : 'bg-emerald-400'
   );
   el.classList.remove('toast-hidden');
   el.classList.add('toast-visible');
-
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     el.classList.remove('toast-visible');
@@ -76,12 +78,10 @@ function showToast(msg, type = 'success') {
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
-
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredPrompt = e;
 });
-
 function triggerPwaInstall() {
   if (deferredPrompt) {
     deferredPrompt.prompt();
@@ -91,10 +91,13 @@ function triggerPwaInstall() {
   }
 }
 
-// Initialize
 async function initApp() {
   loadLocalState();
   syncMonthPickers();
+  const rf = document.getElementById('range-off-from');
+  const rt = document.getElementById('range-off-to');
+  if (rf) rf.value = getTodayStr();
+  if (rt) rt.value = getTodayStr();
   setupEventListeners();
   setupFirebaseListener();
 }
@@ -122,25 +125,18 @@ function getDeviceId() {
   }
   return id;
 }
-
-function normalizePhone(phone) {
-  return (phone || '').replace(/[\s\-()]/g, '').trim();
-}
-
+function normalizePhone(phone) { return (phone || '').replace(/[\s\-()]/g, '').trim(); }
 function getDeviceRegisteredMember() {
   const myDeviceId = getDeviceId();
   const savedRegId = localStorage.getItem('ih_registered_member_id');
   return state.members.find(m => (m.deviceId && m.deviceId === myDeviceId) || (savedRegId && m.id === savedRegId)) || null;
 }
 
-// Firebase Real-time Listener
+// Firebase Listener
 function setupFirebaseListener() {
   dataRef.on('value', (snapshot) => {
     const data = snapshot.val();
-    if (!data) {
-      saveToFirebase();
-      return;
-    }
+    if (!data) { saveToFirebase(); return; }
 
     firebaseConnected = true;
     document.getElementById('loading-screen').classList.add('hidden');
@@ -150,6 +146,7 @@ function setupFirebaseListener() {
     delete state.meals.init;
     state.expenses = Array.isArray(data.expenses) ? data.expenses.filter(e => e !== '__EMPTY__') : [];
     state.deposits = Array.isArray(data.deposits) ? data.deposits.filter(d => d !== '__EMPTY__') : [];
+    state.notifications = Array.isArray(data.notifications) ? data.notifications.filter(n => n !== '__EMPTY__') : [];
     if (data.adminCode) state.adminCode = data.adminCode;
 
     if (currentLoggedInUser) {
@@ -172,12 +169,19 @@ function setupFirebaseListener() {
       }
     }
 
+    // Live alert if manager receives new unread meal-off notification
+    const unread = state.notifications.filter(n => !n.read).length;
+    if (isAdminUnlockedInSession && lastNotifCount !== -1 && unread > lastNotifCount) {
+      const latest = state.notifications[0];
+      if (latest) showToast(`🔔 ${latest.message}`, 'warn');
+    }
+    lastNotifCount = unread;
+
     saveLocalOnly();
     populateLoginSelect();
     if (currentLoggedInUser) renderAll();
     evaluateScreen();
-  }, (error) => {
-    console.error('Firebase error:', error);
+  }, () => {
     document.getElementById('loading-screen').classList.add('hidden');
     evaluateScreen();
   });
@@ -194,6 +198,7 @@ function saveToFirebase() {
     meals: Object.keys(state.meals).length > 0 ? state.meals : { init: 'true' },
     expenses: state.expenses.length > 0 ? state.expenses : ['__EMPTY__'],
     deposits: state.deposits.length > 0 ? state.deposits : ['__EMPTY__'],
+    notifications: state.notifications.length > 0 ? state.notifications.slice(0, 40) : ['__EMPTY__'],
     adminCode: state.adminCode
   }).catch(err => console.error('Save error:', err));
 }
@@ -208,6 +213,7 @@ function loadLocalState() {
   const savedMeals = localStorage.getItem('ih_meals');
   const savedExpenses = localStorage.getItem('ih_expenses');
   const savedDeposits = localStorage.getItem('ih_deposits');
+  const savedNotifs = localStorage.getItem('ih_notifications');
   const savedUser = localStorage.getItem('ih_current_user');
   const savedAdminCode = localStorage.getItem('ih_admin_code');
 
@@ -215,6 +221,7 @@ function loadLocalState() {
   state.meals = savedMeals ? JSON.parse(savedMeals) : {};
   state.expenses = savedExpenses ? JSON.parse(savedExpenses) : [];
   state.deposits = savedDeposits ? JSON.parse(savedDeposits) : [];
+  state.notifications = savedNotifs ? JSON.parse(savedNotifs) : [];
   if (savedAdminCode) state.adminCode = savedAdminCode;
 
   if (savedUser) {
@@ -230,14 +237,37 @@ function saveLocalOnly() {
   localStorage.setItem('ih_meals', JSON.stringify(state.meals));
   localStorage.setItem('ih_expenses', JSON.stringify(state.expenses));
   localStorage.setItem('ih_deposits', JSON.stringify(state.deposits));
+  localStorage.setItem('ih_notifications', JSON.stringify(state.notifications));
   localStorage.setItem('ih_admin_code', state.adminCode);
+}
+
+// Notification helper when a member turns meals OFF
+function pushManagerNotification(message) {
+  if (!currentLoggedInUser) return;
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' });
+  state.notifications.unshift({
+    id: 'n_' + Date.now(),
+    memberId: currentLoggedInUser.id,
+    memberName: currentLoggedInUser.name,
+    message,
+    time: `${getTodayStr()} • ${timeStr}`,
+    read: false
+  });
+  if (state.notifications.length > 40) state.notifications.length = 40;
+}
+
+function markAllNotifsRead() {
+  state.notifications.forEach(n => { n.read = true; });
+  saveState();
+  renderAdminNotifications();
+  showToast('সব নোটিফিকেশন পড়া হয়েছে');
 }
 
 // Screen Evaluator
 function evaluateScreen() {
   const authScreen = document.getElementById('auth-screen');
   const mainApp = document.getElementById('main-app');
-
   if (currentLoggedInUser) {
     authScreen.classList.add('hidden');
     mainApp.classList.remove('hidden');
@@ -248,11 +278,8 @@ function evaluateScreen() {
     mainApp.classList.add('hidden');
     populateLoginSelect();
     const devMember = getDeviceRegisteredMember();
-    if (devMember || state.members.length > 0) {
-      switchAuthTab('login');
-    } else {
-      switchAuthTab('register');
-    }
+    if (devMember || state.members.length > 0) switchAuthTab('login');
+    else switchAuthTab('register');
   }
 }
 
@@ -264,21 +291,13 @@ function updateHeaderAndProfile() {
   document.getElementById('headerSubtitle').textContent = currentLoggedInUser.isAdmin ? 'ম্যানেজার মোড' : 'ব্যক্তিগত খাতা';
 
   const avatarEl = document.getElementById('topUserAvatar');
-  if (currentLoggedInUser.photo) {
-    avatarEl.innerHTML = `<img src="${currentLoggedInUser.photo}" class="w-full h-full object-cover">`;
-  } else {
-    avatarEl.textContent = currentLoggedInUser.name.charAt(0);
-  }
+  avatarEl.innerHTML = currentLoggedInUser.photo ? `<img src="${currentLoggedInUser.photo}" class="w-full h-full object-cover">` : currentLoggedInUser.name.charAt(0);
 
   document.getElementById('my-profile-name').textContent = currentLoggedInUser.name;
   const phoneText = currentLoggedInUser.phone ? `${currentLoggedInUser.phone} • ` : '';
   document.getElementById('my-profile-meta').textContent = `${phoneText}বয়স: ${currentLoggedInUser.age || 22} • ${currentLoggedInUser.isAdmin ? 'মেস ম্যানেজার' : 'সদস্য'}`;
   const bigAvatar = document.getElementById('my-profile-big-avatar');
-  if (currentLoggedInUser.photo) {
-    bigAvatar.innerHTML = `<img src="${currentLoggedInUser.photo}" class="w-full h-full object-cover">`;
-  } else {
-    bigAvatar.textContent = currentLoggedInUser.name.charAt(0);
-  }
+  bigAvatar.innerHTML = currentLoggedInUser.photo ? `<img src="${currentLoggedInUser.photo}" class="w-full h-full object-cover">` : currentLoggedInUser.name.charAt(0);
 
   const editName = document.getElementById('edit-prof-name');
   const editPhone = document.getElementById('edit-prof-phone');
@@ -289,7 +308,6 @@ function updateHeaderAndProfile() {
 
   const expLoggedName = document.getElementById('expense-logged-name');
   if (expLoggedName) expLoggedName.textContent = currentLoggedInUser.name;
-
   if (currentLoggedInUser.isAdmin) isAdminUnlockedInSession = true;
 }
 
@@ -301,7 +319,6 @@ function logoutCurrentUser() {
   evaluateScreen();
 }
 
-// Auth Tabs
 function switchAuthTab(type) {
   const regBtn = document.getElementById('auth-tab-reg');
   const logBtn = document.getElementById('auth-tab-log');
@@ -342,13 +359,10 @@ function populateLoginSelect() {
   const select = document.getElementById('screen-login-member-select');
   if (!select) return;
   const devMember = getDeviceRegisteredMember();
-  select.innerHTML = state.members.map(m => `
-    <option value="${m.id}">${m.name}${m.phone ? ' • ' + m.phone : ''} (${m.isAdmin ? 'ম্যানেজার' : 'সদস্য'})</option>
-  `).join('');
+  select.innerHTML = state.members.map(m => `<option value="${m.id}">${m.name}${m.phone ? ' • ' + m.phone : ''} (${m.isAdmin ? 'ম্যানেজার' : 'সদস্য'})</option>`).join('');
   if (devMember) select.value = devMember.id;
 }
 
-// Photo Compression
 function previewScreenPhoto(event) {
   const file = event.target.files[0];
   if (!file) return;
@@ -424,15 +438,8 @@ function setupEventListeners() {
     }
 
     const newMember = {
-      id: 'm_' + Date.now(),
-      name,
-      phone,
-      age,
-      pin,
-      isAdmin,
-      deviceId: getDeviceId(),
-      joinedDate: getTodayStr(),
-      photo: tempPhotoData || ''
+      id: 'm_' + Date.now(), name, phone, age, pin, isAdmin,
+      deviceId: getDeviceId(), joinedDate: getTodayStr(), photo: tempPhotoData || ''
     };
     state.members.push(newMember);
     currentLoggedInUser = newMember;
@@ -452,7 +459,6 @@ function setupEventListeners() {
     const memberId = document.getElementById('screen-login-member-select').value;
     const pin = document.getElementById('screen-login-pin').value.trim();
     const member = state.members.find(m => m.id === memberId);
-
     if (!member) return;
     if (member.pin && member.pin !== pin) return showToast('ভুল পিন কোড!', 'error');
 
@@ -481,8 +487,7 @@ function setupEventListeners() {
       const name = row.querySelector('.bz-name')?.value.trim() || '';
       const rate = row.querySelector('.bz-rate')?.value.trim() || '';
       const amt = parseFloat(row.querySelector('.bz-amt')?.value) || 0;
-      if (name || amt > 0) {
-        if (!name || amt <= 0) return;
+      if (name && amt > 0) {
         items.push({ name, rate, amount: amt });
         totalAmount += amt;
       }
@@ -581,7 +586,6 @@ function setupEventListeners() {
   });
 }
 
-// Navigation
 function switchTab(tabName) {
   ['dashboard', 'meals', 'expenses', 'admin', 'profile'].forEach(t => {
     document.getElementById(`view-${t}`)?.classList.toggle('hidden', t !== tabName);
@@ -590,39 +594,64 @@ function switchTab(tabName) {
   renderAll();
 }
 
-// Month Date Utilities
+function switchAdminSubTab(sub) {
+  ['ledger', 'deposit', 'khata', 'audit'].forEach(s => {
+    document.getElementById(`adm-sub-${s}`)?.classList.toggle('hidden', s !== sub);
+    const btn = document.getElementById(`adm-sub-btn-${s}`);
+    if (btn) {
+      btn.className = s === sub
+        ? 'px-3 py-2 rounded-xl bg-emerald-600 text-white whitespace-nowrap transition'
+        : 'px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 whitespace-nowrap transition';
+    }
+  });
+}
+
+// Month & Meal Helpers (supports 0, 0.5, 1)
 function getDaysInMonth(ym) {
   const [y, m] = ym.split('-').map(Number);
   return new Date(y, m, 0).getDate();
 }
-
 function getMonthDates(ym) {
   const total = getDaysInMonth(ym);
   const arr = [];
-  for (let d = 1; d <= total; d++) {
-    arr.push(`${ym}-${String(d).padStart(2, '0')}`);
-  }
+  for (let d = 1; d <= total; d++) arr.push(`${ym}-${String(d).padStart(2, '0')}`);
   return arr;
 }
-
+function parseMealVal(v) {
+  if (v === undefined || v === null) return 1;
+  const n = Number(v);
+  if (n === 0.5) return 0.5;
+  return n > 0 ? 1 : 0;
+}
 function getEffectiveMeal(date, member) {
   const saved = state.meals[date]?.[member.id];
-  if (saved) return { day: saved.day ? 1 : 0, night: saved.night ? 1 : 0, custom: parseInt(saved.custom) || 0, explicit: true };
+  if (saved) {
+    return {
+      day: parseMealVal(saved.day),
+      night: parseMealVal(saved.night),
+      custom: parseInt(saved.custom) || 0,
+      explicit: true
+    };
+  }
   return { day: 1, night: 1, custom: 0, explicit: false };
 }
-
 function getOrInitMealEntry(date, memberId) {
   if (!state.meals[date]) state.meals[date] = {};
   if (!state.meals[date][memberId]) state.meals[date][memberId] = { day: 1, night: 1, custom: 0 };
   return state.meals[date][memberId];
 }
+function cycleMealValue(val) {
+  const n = parseMealVal(val);
+  if (n === 1) return 0.5;
+  if (n === 0.5) return 0;
+  return 1;
+}
 
-// Monthly Financial & Attendance Stats
+// Monthly Stats
 function calculateStats() {
   const ym = state.selectedMonth;
   const today = getTodayStr();
   const dates = getMonthDates(ym);
-
   const monthExpenses = state.expenses.filter(e => (e.date || '').startsWith(ym));
   const monthDeposits = state.deposits.filter(d => (d.date || '').startsWith(ym));
 
@@ -636,7 +665,7 @@ function calculateStats() {
 
   let totalMeals = 0;
   dates.forEach(d => {
-    if (d > today) return; // Only count up to today for accurate rate & balance
+    if (d > today) return;
     state.members.forEach(m => {
       const startDate = m.joinedDate || today;
       const hasExplicit = Boolean(state.meals[d]?.[m.id]);
@@ -649,7 +678,6 @@ function calculateStats() {
   });
 
   monthDeposits.forEach(d => { if (memberStats[d.memberId]) memberStats[d.memberId].deposit += d.amount; });
-
   const mealRate = totalMeals > 0 ? (totalExpense / totalMeals) : 0;
   state.members.forEach(m => {
     const s = memberStats[m.id];
@@ -660,49 +688,12 @@ function calculateStats() {
   return { ym, totalExpense, totalDeposit, totalMeals, mealRate, memberStats, monthExpenses, monthDeposits };
 }
 
-// Meal Rate Animation Zone Helper (35-45 Green | 45-55 Yellow | 55-60+ Red)
 function getRateZone(rate) {
-  if (!rate || rate <= 0) {
-    return { cls: 'rate-anim-neutral', dot: 'bg-slate-500', ping: 'hidden', badgeCls: 'bg-slate-800 text-slate-300 border-slate-700', label: 'হিসাব শুরু হয়নি' };
-  }
-  if (rate <= 45) {
-    return {
-      cls: 'rate-anim-green',
-      dot: 'bg-emerald-400',
-      ping: 'status-dot-ping bg-emerald-400',
-      badgeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
-      label: rate >= 35 ? 'স্বাভাবিক রেট (৩৫–৪৫৳)' : 'সাশ্রয়ী রেট (<৩৫৳)'
-    };
-  }
-  if (rate <= 55) {
-    return {
-      cls: 'rate-anim-yellow',
-      dot: 'bg-amber-400',
-      ping: 'status-dot-ping bg-amber-400',
-      badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
-      label: 'মাঝারি রেট (৪৫–৫৫৳)'
-    };
-  }
-  return {
-    cls: 'rate-anim-red',
-    dot: 'bg-rose-500',
-    ping: 'status-dot-ping bg-rose-500',
-    badgeCls: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
-    label: rate <= 60 ? 'বেশি খরচ (৫৫–৬০৳)' : 'অতিরিক্ত খরচ (৬০৳+)'
-  };
+  if (!rate || rate <= 0) return { cls: 'rate-anim-neutral' };
+  if (rate <= 45) return { cls: 'rate-anim-green' };
+  if (rate <= 55) return { cls: 'rate-anim-yellow' };
+  return { cls: 'rate-anim-red' };
 }
-
-// Render All
-function renderAll() {
-  if (!currentLoggedInUser) return;
-  const stats = calculateStats();
-  renderPersonalDashboard(stats);
-  renderMonthlyHajiraKhata();
-  renderMyExpenses(stats);
-  renderAdminSection(stats);
-}
-
-const MONTHLY_FEE = 4000;
 
 function getDepositSignal(deposit) {
   const due = Math.max(0, MONTHLY_FEE - deposit);
@@ -714,7 +705,8 @@ function getDepositSignal(deposit) {
       bar: 'bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500',
       badgeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
       badgeText: due === 0 ? 'সবুজ বাতি • পরিশোধিত' : 'সবুজ বাতি • ভালো জমা',
-      dueText: due === 0 ? '৳ ৪,০০০ পরিশোধিত ✓' : `আরও বাকি: ৳ ${due.toLocaleString()}`
+      dueText: due === 0 ? '৳ ৪,০০০ পরিশোধিত ✓' : `আরও বাকি: ৳ ${due.toLocaleString()}`,
+      shortLabel: 'সবুজ'
     };
   }
   if (deposit >= 2700) {
@@ -725,7 +717,8 @@ function getDepositSignal(deposit) {
       bar: 'bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500',
       badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
       badgeText: 'হলুদ বাতি • আরও জমা দিন',
-      dueText: `আরও বাকি: ৳ ${due.toLocaleString()}`
+      dueText: `আরও বাকি: ৳ ${due.toLocaleString()}`,
+      shortLabel: 'হলুদ'
     };
   }
   return {
@@ -735,8 +728,18 @@ function getDepositSignal(deposit) {
     bar: 'bg-gradient-to-r from-rose-600 via-red-400 to-rose-600',
     badgeCls: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
     badgeText: 'লাল সিগন্যাল • টাকা অ্যাড করুন',
-    dueText: `আরও অ্যাড করতে হবে: ৳ ${due.toLocaleString()}`
+    dueText: `আরও অ্যাড করতে হবে: ৳ ${due.toLocaleString()}`,
+    shortLabel: 'লাল'
   };
+}
+
+function renderAll() {
+  if (!currentLoggedInUser) return;
+  const stats = calculateStats();
+  renderPersonalDashboard(stats);
+  renderMonthlyHajiraKhata();
+  renderMyExpenses(stats);
+  renderAdminSection(stats);
 }
 
 function renderPersonalDashboard(stats) {
@@ -761,17 +764,15 @@ function renderPersonalDashboard(stats) {
   const bar = document.getElementById('dash-deposit-progress');
   bar.className = `h-full rounded-full transition-all duration-500 progress-shimmer ${sig.bar}`;
   bar.style.width = `${pct}%`;
-
   document.getElementById('dash-deposit-submsg').textContent = `মোট জমা: ৳ ${s.deposit.toLocaleString()} / ৳ ৪,০০০`;
   document.getElementById('dash-deposit-pct').textContent = `${pct}%`;
 
-  // Today's Quick Toggles
   const today = getTodayStr();
   document.getElementById('today-date-badge').textContent = `তারিখ: ${today}`;
   const todayMeal = getEffectiveMeal(today, currentLoggedInUser);
 
-  applySwitchBtn('today-lunch-btn', 'today-lunch-sub', 'today-lunch-pill', todayMeal.day, 'চালু (১)', 'বন্ধ (০)');
-  applySwitchBtn('today-dinner-btn', 'today-dinner-sub', 'today-dinner-pill', todayMeal.night, 'চালু (১)', 'বন্ধ (০)');
+  applySwitchBtn('today-lunch-btn', 'today-lunch-sub', 'today-lunch-pill', todayMeal.day > 0, todayMeal.day === 0.5 ? 'হাফ (০.৫)' : 'চালু (১)', 'বন্ধ (০)');
+  applySwitchBtn('today-dinner-btn', 'today-dinner-sub', 'today-dinner-pill', todayMeal.night > 0, todayMeal.night === 0.5 ? 'হাফ (০.৫)' : 'চালু (১)', 'বন্ধ (০)');
 }
 
 function applySwitchBtn(btnId, subId, pillId, isOn, onTxt, offTxt) {
@@ -780,15 +781,14 @@ function applySwitchBtn(btnId, subId, pillId, isOn, onTxt, offTxt) {
   const pill = document.getElementById(pillId);
   const knob = pill?.firstElementChild;
   if (!btn || !pill || !knob) return;
-
   if (isOn) {
-    btn.className = 'flex items-center justify-between p-3.5 rounded-xl border bg-emerald-950/50 border-emerald-500/40 text-white transition';
+    btn.className = 'flex items-center justify-between p-3.5 rounded-xl border bg-emerald-950/50 border-emerald-500/40 text-white transition active:scale-[0.98]';
     pill.className = 'w-10 h-6 rounded-full flex items-center px-1 bg-emerald-500 transition';
     knob.className = 'w-4 h-4 rounded-full bg-white shadow translate-x-4 transition-transform';
     sub.textContent = onTxt;
     sub.className = 'text-[11px] text-emerald-300';
   } else {
-    btn.className = 'flex items-center justify-between p-3.5 rounded-xl border bg-slate-950 border-slate-800 text-slate-400 transition';
+    btn.className = 'flex items-center justify-between p-3.5 rounded-xl border bg-slate-950 border-slate-800 text-slate-400 transition active:scale-[0.98]';
     pill.className = 'w-10 h-6 rounded-full flex items-center px-1 bg-slate-700 transition';
     knob.className = 'w-4 h-4 rounded-full bg-slate-300 shadow translate-x-0 transition-transform';
     sub.textContent = offTxt;
@@ -799,20 +799,62 @@ function applySwitchBtn(btnId, subId, pillId, isOn, onTxt, offTxt) {
 function toggleTodayLunch() {
   const today = getTodayStr();
   const meal = getOrInitMealEntry(today, currentLoggedInUser.id);
-  meal.day = meal.day ? 0 : 1;
+  meal.day = parseMealVal(meal.day) > 0 ? 0 : 1;
+  if (meal.day === 0) pushManagerNotification(`${currentLoggedInUser.name} আজ (${today}) দুপুরের মিল বন্ধ করেছেন`);
   saveState(); renderAll();
-  showToast(meal.day ? 'আজ দুপুরের মিল চালু করা হয়েছে' : 'আজ দুপুরের মিল বন্ধ করা হয়েছে');
+  showToast(meal.day ? 'আজ দুপুরের মিল চালু হয়েছে' : 'আজ দুপুরের মিল বন্ধ (ম্যানেজারকে জানানো হয়েছে)');
 }
 
 function toggleTodayDinner() {
   const today = getTodayStr();
   const meal = getOrInitMealEntry(today, currentLoggedInUser.id);
-  meal.night = meal.night ? 0 : 1;
+  meal.night = parseMealVal(meal.night) > 0 ? 0 : 1;
+  if (meal.night === 0) pushManagerNotification(`${currentLoggedInUser.name} আজ (${today}) রাতের মিল বন্ধ করেছেন`);
   saveState(); renderAll();
-  showToast(meal.night ? 'আজ রাতের মিল চালু করা হয়েছে' : 'আজ রাতের মিল বন্ধ করা হয়েছে');
+  showToast(meal.night ? 'আজ রাতের মিল চালু হয়েছে' : 'আজ রাতের মিল বন্ধ (ম্যানেজারকে জানানো হয়েছে)');
 }
 
-// Monthly Attendance Register (হাজিরা খাতা)
+// 1-Click Date Range Meal Off/On (e.g. 15th to 30th)
+function applyMealRange(targetVal) {
+  const from = document.getElementById('range-off-from')?.value;
+  const to = document.getElementById('range-off-to')?.value;
+  const slot = document.getElementById('range-off-slot')?.value || 'both';
+
+  if (!from || !to) return showToast('শুরু এবং শেষ তারিখ নির্বাচন করুন', 'error');
+  if (from > to) return showToast('শুরু তারিখ শেষ তারিখের পরে হতে পারবে না', 'error');
+
+  let curr = new Date(from + 'T00:00:00');
+  const end = new Date(to + 'T00:00:00');
+  let daysCount = 0;
+
+  while (curr <= end && daysCount < 45) {
+    const ds = `${curr.getFullYear()}-${String(curr.getMonth() + 1).padStart(2, '0')}-${String(curr.getDate()).padStart(2, '0')}`;
+    const entry = getOrInitMealEntry(ds, currentLoggedInUser.id);
+    if (slot === 'both' || slot === 'day') entry.day = targetVal;
+    if (slot === 'both' || slot === 'night') entry.night = targetVal;
+    curr.setDate(curr.getDate() + 1);
+    daysCount++;
+  }
+
+  const slotLabel = slot === 'both' ? 'সব মিল' : slot === 'day' ? 'দুপুরের মিল' : 'রাতের মিল';
+  if (targetVal === 0) {
+    pushManagerNotification(`${currentLoggedInUser.name} ${from} থেকে ${to} (${daysCount} দিন) ${slotLabel} বন্ধ করেছেন`);
+    showToast(`${daysCount} দিনের ${slotLabel} বন্ধ করা হয়েছে (ম্যানেজারকে জানানো হয়েছে)`);
+  } else {
+    showToast(`${daysCount} দিনের ${slotLabel} চালু করা হয়েছে`);
+  }
+
+  saveState();
+  renderAll();
+}
+
+// Monthly Hajira Khata (supports Full 1, Half 0.5, Off 0)
+function mealBtnStyle(val) {
+  if (val === 1) return { cls: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300', txt: '✓ পূর্ণ (১)' };
+  if (val === 0.5) return { cls: 'bg-amber-500/15 border-amber-500/40 text-amber-300', txt: '◐ হাফ (০.৫)' };
+  return { cls: 'bg-rose-500/10 border-rose-500/30 text-rose-400', txt: '✗ বন্ধ (০)' };
+}
+
 function renderMonthlyHajiraKhata() {
   const ym = state.selectedMonth;
   const today = getTodayStr();
@@ -830,9 +872,9 @@ function renderMonthlyHajiraKhata() {
     const isBeforeJoin = d < startDate && !state.meals[d]?.[currentLoggedInUser.id];
 
     if (isBeforeJoin) {
-      return `<tr class="opacity-45 bg-slate-950/30">
+      return `<tr class="opacity-40 bg-slate-950/30">
         <td class="py-2 px-3 font-medium text-slate-500">${dayNum} <span class="text-[10px]">(${dayName})</span></td>
-        <td colspan="4" class="py-2 px-3 text-center text-[11px] text-slate-600">জয়েন করার আগে</td>
+        <td colspan="4" class="py-2 px-3 text-center text-[11px] text-slate-600">জয়েন করার আগে</td>
       </tr>`;
     }
 
@@ -843,21 +885,15 @@ function renderMonthlyHajiraKhata() {
       sumDay += meal.day;
       sumNight += meal.night;
       sumTotal += dayTotal;
-      if (!meal.day) sumOff++;
-      if (!meal.night) sumOff++;
+      if (meal.day === 0) sumOff++;
+      if (meal.night === 0) sumOff++;
     }
 
-    const lunchBtn = `<button onclick="toggleKhataMeal('${d}','day')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
-      meal.day
-        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-        : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
-    }">${meal.day ? '✓ খেয়েছি' : '✗ বন্ধ'}</button>`;
+    const dStyle = mealBtnStyle(meal.day);
+    const nStyle = mealBtnStyle(meal.night);
 
-    const dinnerBtn = `<button onclick="toggleKhataMeal('${d}','night')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
-      meal.night
-        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-        : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
-    }">${meal.night ? '✓ খেয়েছি' : '✗ বন্ধ'}</button>`;
+    const lunchBtn = `<button onclick="toggleKhataMeal('${d}','day')" class="px-2 py-1 rounded-lg text-[11px] font-semibold border transition active:scale-95 ${dStyle.cls}">${dStyle.txt}</button>`;
+    const dinnerBtn = `<button onclick="toggleKhataMeal('${d}','night')" class="px-2 py-1 rounded-lg text-[11px] font-semibold border transition active:scale-95 ${nStyle.cls}">${nStyle.txt}</button>`;
 
     const guestCtrl = `<div class="inline-flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg px-1 py-0.5">
       <button onclick="stepKhataCustom('${d}',-1)" class="w-5 h-5 text-slate-400 hover:text-white">-</button>
@@ -874,9 +910,9 @@ function renderMonthlyHajiraKhata() {
           ${isFuture ? '<span class="text-[9px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded">আগামী</span>' : ''}
         </div>
       </td>
-      <td class="py-2 px-2 text-center">${lunchBtn}</td>
-      <td class="py-2 px-2 text-center">${dinnerBtn}</td>
-      <td class="py-2 px-2 text-center">${guestCtrl}</td>
+      <td class="py-2 px-1.5 text-center">${lunchBtn}</td>
+      <td class="py-2 px-1.5 text-center">${dinnerBtn}</td>
+      <td class="py-2 px-1.5 text-center">${guestCtrl}</td>
       <td class="py-2 px-3 text-right font-bold tabular-nums ${dayTotal === 0 ? 'text-rose-400' : 'text-emerald-400'}">${dayTotal}</td>
     </tr>`;
   }).join('');
@@ -890,7 +926,15 @@ function renderMonthlyHajiraKhata() {
 
 function toggleKhataMeal(date, slot) {
   const meal = getOrInitMealEntry(date, currentLoggedInUser.id);
-  meal[slot] = meal[slot] ? 0 : 1;
+  const next = cycleMealValue(meal[slot]);
+  meal[slot] = next;
+  const slotLabel = slot === 'day' ? 'দুপুরের' : 'রাতের';
+  if (next === 0) {
+    pushManagerNotification(`${currentLoggedInUser.name} ${date} তারিখের ${slotLabel} মিল বন্ধ করেছেন`);
+    showToast(`${date} ${slotLabel} মিল বন্ধ (ম্যানেজারকে জানানো হয়েছে)`);
+  } else if (next === 0.5) {
+    showToast(`${date} ${slotLabel} হাফ মিল (০.৫) সেট হয়েছে`);
+  }
   saveState(); renderAll();
 }
 
@@ -900,12 +944,7 @@ function stepKhataCustom(date, delta) {
   saveState(); renderAll();
 }
 
-// Serial Bazaar Rows (1, 2, 3, 4...)
-const BN_NUMS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
-function toBnNum(n) {
-  return String(n).split('').map(c => BN_NUMS[c] || c).join('');
-}
-
+// Serial Bazaar
 function initBazaarSerialRows() {
   const container = document.getElementById('bazaar-serial-rows');
   if (!container) return;
@@ -945,14 +984,11 @@ function removeBazaarRow(btn) {
 
 function updateBazaarLiveTotal() {
   let sum = 0;
-  document.querySelectorAll('#bazaar-serial-rows .bz-amt').forEach(inp => {
-    sum += parseFloat(inp.value) || 0;
-  });
+  document.querySelectorAll('#bazaar-serial-rows .bz-amt').forEach(inp => { sum += parseFloat(inp.value) || 0; });
   const el = document.getElementById('bazaar-live-total');
   if (el) el.textContent = `৳ ${sum.toLocaleString()}`;
 }
 
-// My Expenses
 function renderMyExpenses(stats) {
   const container = document.getElementById('my-expenses-list');
   const myExp = stats.monthExpenses.filter(e => e.memberId === currentLoggedInUser.id);
@@ -978,14 +1014,49 @@ function deleteMyExpense(id) {
   showToast('খরচ মুছে ফেলা হয়েছে');
 }
 
-// Admin Section
+// Manager Section
+function renderAdminNotifications() {
+  const unreadCount = state.notifications.filter(n => !n.read).length;
+  const navDot = document.getElementById('nav-admin-badge');
+  if (navDot) navDot.classList.toggle('hidden', unreadCount === 0);
+
+  const badge = document.getElementById('adm-notif-badge');
+  const ping = document.getElementById('adm-notif-ping');
+  const list = document.getElementById('adm-notif-list');
+  if (!list || !badge) return;
+
+  badge.textContent = unreadCount;
+  if (ping) ping.classList.toggle('hidden', unreadCount === 0);
+
+  if (state.notifications.length === 0) {
+    list.innerHTML = `<p class="text-slate-400 py-2 text-center">এখনো কোনো মিল বন্ধের নোটিফিকেশন নেই।</p>`;
+    return;
+  }
+
+  list.innerHTML = state.notifications.slice(0, 15).map(n => `
+    <div class="flex items-start justify-between gap-2 p-2.5 rounded-xl border ${n.read ? 'bg-slate-950/60 border-slate-800/70 text-slate-400' : 'bg-amber-950/30 border-amber-500/40 text-white'}">
+      <div>
+        <p class="font-medium">${n.message}</p>
+        <p class="text-[10px] text-slate-400 mt-0.5">${n.time || ''}</p>
+      </div>
+      ${!n.read ? '<span class="w-2 h-2 rounded-full bg-amber-400 mt-1 shrink-0"></span>' : ''}
+    </div>
+  `).join('');
+}
+
 function renderAdminSection(stats) {
+  const unreadCount = state.notifications.filter(n => !n.read).length;
+  const navDot = document.getElementById('nav-admin-badge');
+  if (navDot) navDot.classList.toggle('hidden', unreadCount === 0);
+
   const gate = document.getElementById('unified-admin-gate');
   const content = document.getElementById('unified-admin-content');
   if (!isAdminUnlockedInSession) { gate?.classList.remove('hidden'); content?.classList.add('hidden'); return; }
 
   gate?.classList.add('hidden');
   content?.classList.remove('hidden');
+
+  renderAdminNotifications();
 
   document.getElementById('adm-month-label').textContent = formatMonthBn(stats.ym);
   document.getElementById('adm-total-dep').textContent = `৳ ${stats.totalDeposit.toLocaleString()}`;
@@ -1004,21 +1075,34 @@ function renderAdminSection(stats) {
     if (prev && state.members.some(m => m.id === prev)) depSelect.value = prev;
   }
 
+  // Serial Member Ledger with Red/Yellow/Green Traffic Lights
   const tbody = document.getElementById('adm-summary-tbody');
-  tbody.innerHTML = state.members.map(m => {
-    const s = stats.memberStats[m.id] || { meals: 0, deposit: 0, cost: 0, balance: 0 };
-    const bal = s.balance >= 0
-      ? `<span class="text-emerald-400 font-semibold tabular-nums">+৳${Math.abs(s.balance).toFixed(0)}</span>`
-      : `<span class="text-rose-400 font-semibold tabular-nums">-৳${Math.abs(s.balance).toFixed(0)}</span>`;
+  tbody.innerHTML = state.members.map((m, idx) => {
+    const s = stats.memberStats[m.id] || { meals: 0, deposit: 0 };
+    const sig = getDepositSignal(s.deposit);
+    const due = Math.max(0, MONTHLY_FEE - s.deposit);
+    const dueBadge = due === 0
+      ? `<span class="text-emerald-400 font-semibold tabular-nums">পরিশোধ ✓</span>`
+      : `<span class="${s.deposit < 2700 ? 'text-rose-400' : 'text-amber-300'} font-semibold tabular-nums">৳${due.toLocaleString()}</span>`;
+
     return `<tr onclick="openAdminDepositModal('${m.id}')" class="hover:bg-slate-800/50 transition cursor-pointer">
+      <td class="p-2.5 text-center font-bold text-slate-400">${toBnNum(idx + 1)}</td>
       <td class="p-2.5">
-        <div class="font-medium text-white">${m.name}${m.isAdmin ? ' <span class="text-[9px] text-amber-300">(ম্যানেজার)</span>' : ''}</div>
-        ${m.phone ? `<div class="text-[10px] text-slate-500">${m.phone}</div>` : ''}
+        <div class="flex items-center gap-2">
+          <span class="relative flex h-2.5 w-2.5 shrink-0">
+            <span class="status-dot-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${sig.ping}"></span>
+            <span class="relative inline-flex rounded-full h-2.5 w-2.5 ${sig.dot}"></span>
+          </span>
+          <div>
+            <div class="font-semibold text-white">${m.name}${m.isAdmin ? ' <span class="text-[9px] text-amber-300">(ম্যানেজার)</span>' : ''}</div>
+            ${m.phone ? `<div class="text-[10px] text-slate-500">${m.phone}</div>` : ''}
+          </div>
+        </div>
       </td>
+      <td class="p-2.5 text-right text-emerald-400 font-semibold tabular-nums">৳${s.deposit.toLocaleString()}</td>
+      <td class="p-2.5 text-right">${dueBadge}</td>
       <td class="p-2.5 text-center text-teal-300 font-semibold tabular-nums">${s.meals}</td>
-      <td class="p-2.5 text-right text-emerald-400 tabular-nums">৳${s.deposit}</td>
-      <td class="p-2.5 text-right text-slate-300 tabular-nums">৳${s.cost.toFixed(0)}</td>
-      <td class="p-2.5 text-right">${bal}</td></tr>`;
+    </tr>`;
   }).join('');
 
   renderMasterMealRows();
@@ -1033,14 +1117,16 @@ function renderMasterMealRows() {
     container.innerHTML = `<p class="text-xs text-slate-400 text-center py-2">কোনো সদস্য নেই</p>`;
     return;
   }
-  container.innerHTML = state.members.map(m => {
+  container.innerHTML = state.members.map((m, idx) => {
     const meal = getEffectiveMeal(date, m);
     const total = meal.day + meal.night + meal.custom;
+    const dCls = meal.day === 1 ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : meal.day === 0.5 ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-slate-900 border-slate-800 text-slate-500';
+    const nCls = meal.night === 1 ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : meal.night === 0.5 ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-slate-900 border-slate-800 text-slate-500';
     return `<div class="flex flex-wrap items-center justify-between p-2.5 bg-slate-950 rounded-xl border border-slate-800 gap-2">
-      <div><span class="text-xs font-semibold text-white">${m.name}</span><span class="text-[10px] text-teal-400 ml-1.5">(${total} মিল)</span></div>
+      <div><span class="text-[11px] text-slate-500 mr-1">${toBnNum(idx + 1)}.</span><span class="text-xs font-semibold text-white">${m.name}</span><span class="text-[10px] text-teal-400 ml-1.5">(${total})</span></div>
       <div class="flex items-center gap-1.5">
-        <button onclick="admToggleDay('${date}','${m.id}')" class="px-2.5 py-1 text-xs rounded-lg font-medium border transition ${meal.day ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'bg-slate-900 border-slate-800 text-slate-500'}">দুপুর: ${meal.day}</button>
-        <button onclick="admToggleNight('${date}','${m.id}')" class="px-2.5 py-1 text-xs rounded-lg font-medium border transition ${meal.night ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'bg-slate-900 border-slate-800 text-slate-500'}">রাত: ${meal.night}</button>
+        <button onclick="admToggleDay('${date}','${m.id}')" class="px-2.5 py-1 text-xs rounded-lg font-medium border transition ${dCls}">দুপুর: ${meal.day}</button>
+        <button onclick="admToggleNight('${date}','${m.id}')" class="px-2.5 py-1 text-xs rounded-lg font-medium border transition ${nCls}">রাত: ${meal.night}</button>
         <input type="number" min="0" max="20" value="${meal.custom}" onchange="admSetCustom('${date}','${m.id}',this.value)" class="w-11 bg-slate-900 border border-slate-700 text-center text-xs text-white rounded-lg py-1">
       </div></div>`;
   }).join('');
@@ -1051,7 +1137,6 @@ function renderAdminKhataMatrix(stats) {
   if (!table) return;
   const dates = getMonthDates(stats.ym);
   const today = getTodayStr();
-
   if (state.members.length === 0) {
     table.innerHTML = `<tr><td class="p-3 text-slate-400">কোনো সদস্য নেই</td></tr>`;
     return;
@@ -1065,10 +1150,10 @@ function renderAdminKhataMatrix(stats) {
   });
   html += `<th class="px-2.5 py-2 text-emerald-400 border-l border-slate-800">মোট</th></tr></thead><tbody class="divide-y divide-slate-800/70">`;
 
-  state.members.forEach(m => {
+  state.members.forEach((m, idx) => {
     const mTotal = stats.memberStats[m.id]?.meals || 0;
     const startDate = m.joinedDate || today;
-    html += `<tr><td class="sticky left-0 z-10 bg-slate-900 px-3 py-2 text-left font-medium text-white border-r border-slate-800 whitespace-nowrap">${m.name}</td>`;
+    html += `<tr><td class="sticky left-0 z-10 bg-slate-900 px-3 py-2 text-left font-medium text-white border-r border-slate-800 whitespace-nowrap">${toBnNum(idx + 1)}. ${m.name}</td>`;
     dates.forEach(d => {
       const isFuture = d > today;
       const isBefore = d < startDate && !state.meals[d]?.[m.id];
@@ -1077,15 +1162,12 @@ function renderAdminKhataMatrix(stats) {
       } else {
         const meal = getEffectiveMeal(d, m);
         const c = meal.day + meal.night + meal.custom;
-        const cls = isFuture
-          ? 'text-slate-600'
-          : c >= 2 ? 'text-emerald-400 font-semibold' : c === 1 ? 'text-amber-300 font-semibold' : 'text-rose-400';
+        const cls = isFuture ? 'text-slate-600' : c >= 2 ? 'text-emerald-400 font-semibold' : c > 0 ? 'text-amber-300 font-semibold' : 'text-rose-400';
         html += `<td onclick="admSelectMatrixDate('${d}')" class="px-1.5 py-2 cursor-pointer hover:bg-slate-800 ${cls}">${c}</td>`;
       }
     });
     html += `<td class="px-2.5 py-2 font-bold text-emerald-400 border-l border-slate-800 tabular-nums">${mTotal}</td></tr>`;
   });
-
   html += `</tbody>`;
   table.innerHTML = html;
 }
@@ -1100,12 +1182,12 @@ function admSelectMatrixDate(date) {
 
 function admToggleDay(d, id) {
   const m = getOrInitMealEntry(d, id);
-  m.day = m.day ? 0 : 1;
+  m.day = cycleMealValue(m.day);
   saveState(); renderAll();
 }
 function admToggleNight(d, id) {
   const m = getOrInitMealEntry(d, id);
-  m.night = m.night ? 0 : 1;
+  m.night = cycleMealValue(m.night);
   saveState(); renderAll();
 }
 function admSetCustom(d, id, v) {
@@ -1120,10 +1202,10 @@ function renderAdminAllExpenses(stats) {
     container.innerHTML = `<p class="text-slate-400 text-center py-3">এই মাসে কোনো বাজার খরচ নেই।</p>`;
     return;
   }
-  container.innerHTML = stats.monthExpenses.map(e => {
+  container.innerHTML = stats.monthExpenses.map((e, idx) => {
     const mem = state.members.find(m => m.id === e.memberId);
     return `<div class="flex items-center justify-between p-2.5 bg-slate-950 rounded-xl border border-slate-800">
-      <div><p class="font-semibold text-white text-xs">${e.desc}</p><p class="text-[10px] text-slate-400">${e.date} • ${mem ? mem.name : 'অজানা'}</p></div>
+      <div><p class="font-semibold text-white text-xs">${toBnNum(idx + 1)}. ${e.desc}</p><p class="text-[10px] text-slate-400">${e.date} • ${mem ? mem.name : 'অজানা'}</p></div>
       <div class="flex items-center gap-2"><span class="font-bold tabular-nums text-rose-400 text-xs">৳ ${e.amount}</span>
       <button onclick="admDeleteExpense('${e.id}')" class="text-slate-500 hover:text-rose-400 text-xs px-2 py-1">মুছুন</button></div>
     </div>`;
@@ -1148,7 +1230,7 @@ function admExportBackup() {
 
 function admResetMonth() {
   if (confirm('সতর্কতা: এটি সকল মিল, বাজার খরচ ও কিস্তি মুছে নতুন খাতা শুরু করবে। নিশ্চিত?')) {
-    state.meals = {}; state.expenses = []; state.deposits = [];
+    state.meals = {}; state.expenses = []; state.deposits = []; state.notifications = [];
     saveState(); renderAll();
     showToast('নতুন মাসের খাতা শুরু হয়েছে');
   }
