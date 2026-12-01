@@ -1,8 +1,7 @@
 // ============================================================
-// Ideal Home - Firebase Realtime Database Version
+// Ideal Home - Firebase Realtime Database & Monthly Khata App
 // ============================================================
 
-// --- REAL FIREBASE CONFIG (Connected to your Google Account) ---
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDULPuKrGYLa7YeR_OcZvefLZ0uFPoUeSQ",
   authDomain: "ideal-home-c884e.firebaseapp.com",
@@ -13,10 +12,17 @@ const FIREBASE_CONFIG = {
   appId: "1:1028678303516:web:7e39a9579e8ff9320044d9"
 };
 
-// Initialize Firebase
 firebase.initializeApp(FIREBASE_CONFIG);
 const db = firebase.database();
 const dataRef = db.ref('messData');
+
+function getTodayStr() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
 
 let state = {
   members: [],
@@ -24,7 +30,8 @@ let state = {
   expenses: [],
   deposits: [],
   adminCode: '1751',
-  selectedDate: new Date().toISOString().split('T')[0]
+  selectedDate: getTodayStr(),
+  selectedMonth: getTodayStr().slice(0, 7)
 };
 
 let currentLoggedInUser = null;
@@ -33,6 +40,37 @@ let tempPhotoData = '';
 let tempEditPhotoData = '';
 let deferredPrompt = null;
 let firebaseConnected = false;
+let toastTimer = null;
+
+const BN_DAYS = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি'];
+const BN_MONTHS = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+
+function formatMonthBn(ym) {
+  if (!ym || !ym.includes('-')) return ym;
+  const [y, m] = ym.split('-');
+  return `${BN_MONTHS[parseInt(m, 10) - 1] || m} ${y}`;
+}
+
+// Non-blocking Toast instead of repetitive browser alert() popups
+function showToast(msg, type = 'success') {
+  const el = document.getElementById('app-toast');
+  const msgEl = document.getElementById('app-toast-msg');
+  const dot = document.getElementById('app-toast-dot');
+  if (!el || !msgEl) return;
+
+  msgEl.textContent = msg;
+  dot.className = 'w-2.5 h-2.5 rounded-full shrink-0 ' + (
+    type === 'error' ? 'bg-rose-500' : type === 'warn' ? 'bg-amber-400' : 'bg-emerald-400'
+  );
+  el.classList.remove('toast-hidden');
+  el.classList.add('toast-visible');
+
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.classList.remove('toast-visible');
+    el.classList.add('toast-hidden');
+  }, 2800);
+}
 
 // PWA Install & Service Worker
 if ('serviceWorker' in navigator) {
@@ -49,15 +87,30 @@ function triggerPwaInstall() {
     deferredPrompt.prompt();
     deferredPrompt.userChoice.then(() => { deferredPrompt = null; });
   } else {
-    alert('Ideal Home অ্যাপটি ফোনে ইনস্টল করতে:\n\n📱 অ্যান্ড্রয়েড (Chrome): উপরে ডানদিকের ৩টি ডটে (⋮) চাপ দিয়ে "Install app" বা "Add to Home screen" চাপুন।\n\n🍏 আইফোন (Safari): নিচে Share আইকনে ট্যাপ করে "Add to Home Screen" দিন।');
+    showToast('Chrome মেনু (⋮) থেকে "Install app" চাপুন বা APK ডাউনলোড করুন', 'warn');
   }
 }
 
 // Initialize
 async function initApp() {
   loadLocalState();
+  syncMonthPickers();
   setupEventListeners();
   setupFirebaseListener();
+}
+
+function syncMonthPickers() {
+  const gp = document.getElementById('global-month-picker');
+  const kp = document.getElementById('khata-month-picker');
+  if (gp) gp.value = state.selectedMonth;
+  if (kp) kp.value = state.selectedMonth;
+}
+
+function onGlobalMonthChange(newMonth) {
+  if (!newMonth) return;
+  state.selectedMonth = newMonth;
+  syncMonthPickers();
+  renderAll();
 }
 
 // Device Lock & Phone Helpers
@@ -80,7 +133,7 @@ function getDeviceRegisteredMember() {
   return state.members.find(m => (m.deviceId && m.deviceId === myDeviceId) || (savedRegId && m.id === savedRegId)) || null;
 }
 
-// Firebase Real-time Listener (auto-sync!)
+// Firebase Real-time Listener
 function setupFirebaseListener() {
   dataRef.on('value', (snapshot) => {
     const data = snapshot.val();
@@ -92,7 +145,6 @@ function setupFirebaseListener() {
     firebaseConnected = true;
     document.getElementById('loading-screen').classList.add('hidden');
 
-    // Filter out internal empty markers
     state.members = Array.isArray(data.members) ? data.members.filter(m => m !== '__EMPTY__') : [];
     state.meals = (data.meals && typeof data.meals === 'object') ? data.meals : {};
     delete state.meals.init;
@@ -112,7 +164,6 @@ function setupFirebaseListener() {
         localStorage.removeItem('ih_current_user');
       }
     } else if (localStorage.getItem('ih_manual_logout') !== '1') {
-      // Auto-login if this phone already registered/logged in previously
       const devMember = getDeviceRegisteredMember();
       if (devMember) {
         currentLoggedInUser = devMember;
@@ -137,7 +188,6 @@ function setupFirebaseListener() {
   }, 3000);
 }
 
-// Save to Firebase
 function saveToFirebase() {
   dataRef.set({
     members: state.members.length > 0 ? state.members : ['__EMPTY__'],
@@ -153,7 +203,6 @@ function saveState() {
   saveToFirebase();
 }
 
-// Local Storage
 function loadLocalState() {
   const savedMembers = localStorage.getItem('ih_members');
   const savedMeals = localStorage.getItem('ih_meals');
@@ -210,8 +259,8 @@ function evaluateScreen() {
 function updateHeaderAndProfile() {
   if (!currentLoggedInUser) return;
   document.getElementById('topUserName').textContent = currentLoggedInUser.name;
-  document.getElementById('topUserRole').textContent = currentLoggedInUser.isAdmin ? '★ অ্যাডমিন' : 'মেম্বার';
-  document.getElementById('topUserRole').className = currentLoggedInUser.isAdmin ? 'text-[9px] text-amber-400 font-bold' : 'text-[9px] text-emerald-400 font-semibold';
+  document.getElementById('topUserRole').textContent = currentLoggedInUser.isAdmin ? 'ম্যানেজার' : 'সদস্য';
+  document.getElementById('topUserRole').className = currentLoggedInUser.isAdmin ? 'text-[10px] text-amber-400 font-semibold leading-tight' : 'text-[10px] text-emerald-400 leading-tight';
   document.getElementById('headerSubtitle').textContent = currentLoggedInUser.isAdmin ? 'ম্যানেজার মোড' : 'ব্যক্তিগত খাতা';
 
   const avatarEl = document.getElementById('topUserAvatar');
@@ -222,8 +271,8 @@ function updateHeaderAndProfile() {
   }
 
   document.getElementById('my-profile-name').textContent = currentLoggedInUser.name;
-  const phoneText = currentLoggedInUser.phone ? `📞 ${currentLoggedInUser.phone} • ` : '';
-  document.getElementById('my-profile-meta').textContent = `${phoneText}বয়স: ${currentLoggedInUser.age || 22} বছর • ${currentLoggedInUser.isAdmin ? 'মেস অ্যাডমিন' : 'সাধারণ সদস্য'}`;
+  const phoneText = currentLoggedInUser.phone ? `${currentLoggedInUser.phone} • ` : '';
+  document.getElementById('my-profile-meta').textContent = `${phoneText}বয়স: ${currentLoggedInUser.age || 22} • ${currentLoggedInUser.isAdmin ? 'মেস ম্যানেজার' : 'সদস্য'}`;
   const bigAvatar = document.getElementById('my-profile-big-avatar');
   if (currentLoggedInUser.photo) {
     bigAvatar.innerHTML = `<img src="${currentLoggedInUser.photo}" class="w-full h-full object-cover">`;
@@ -262,8 +311,8 @@ function switchAuthTab(type) {
   const lockedInfo = document.getElementById('reg-locked-member-info');
 
   if (type === 'register') {
-    regBtn.className = 'flex-1 py-2 rounded-xl bg-emerald-600 text-white transition';
-    logBtn.className = 'flex-1 py-2 rounded-xl text-slate-400 hover:text-white transition';
+    regBtn.className = 'py-2 rounded-lg bg-emerald-600 text-white transition';
+    logBtn.className = 'py-2 rounded-lg text-slate-400 hover:text-white transition';
     logForm.classList.add('hidden');
     const existing = getDeviceRegisteredMember();
     if (existing) {
@@ -275,8 +324,8 @@ function switchAuthTab(type) {
       regForm.classList.remove('hidden');
     }
   } else {
-    logBtn.className = 'flex-1 py-2 rounded-xl bg-emerald-600 text-white transition';
-    regBtn.className = 'flex-1 py-2 rounded-xl text-slate-400 hover:text-white transition';
+    logBtn.className = 'py-2 rounded-lg bg-emerald-600 text-white transition';
+    regBtn.className = 'py-2 rounded-lg text-slate-400 hover:text-white transition';
     logForm.classList.remove('hidden');
     regForm.classList.add('hidden');
     lockedBox?.classList.add('hidden');
@@ -286,8 +335,7 @@ function switchAuthTab(type) {
 
 function toggleAdminKeyInput() {
   const chk = document.getElementById('screen-reg-admin-chk');
-  const box = document.getElementById('admin-key-container');
-  box.classList.toggle('hidden', !chk.checked);
+  document.getElementById('admin-key-container').classList.toggle('hidden', !chk.checked);
 }
 
 function populateLoginSelect() {
@@ -295,12 +343,12 @@ function populateLoginSelect() {
   if (!select) return;
   const devMember = getDeviceRegisteredMember();
   select.innerHTML = state.members.map(m => `
-    <option value="${m.id}">${m.name}${m.phone ? ' • ' + m.phone : ''} (${m.isAdmin ? 'অ্যাডমিন' : 'সদস্য'})</option>
+    <option value="${m.id}">${m.name}${m.phone ? ' • ' + m.phone : ''} (${m.isAdmin ? 'ম্যানেজার' : 'সদস্য'})</option>
   `).join('');
   if (devMember) select.value = devMember.id;
 }
 
-// Photo
+// Photo Compression
 function previewScreenPhoto(event) {
   const file = event.target.files[0];
   if (!file) return;
@@ -346,12 +394,11 @@ function previewEditPhoto(event) {
 
 // Event Listeners
 function setupEventListeners() {
-  // Register
   document.getElementById('screen-reg-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const existingDeviceMember = getDeviceRegisteredMember();
     if (existingDeviceMember) {
-      alert(`🔒 এই ফোন থেকে ইতিমধ্যেই "${existingDeviceMember.name}" নামে রেজিস্ট্রেশন করা আছে। একটি ফোন থেকে একবারই রেজিস্ট্রেশন করা যাবে!`);
+      showToast(`এই ফোনে "${existingDeviceMember.name}" অ্যাকাউন্ট ইতিমধ্যেই আছে`, 'warn');
       switchAuthTab('login');
       return;
     }
@@ -363,21 +410,30 @@ function setupEventListeners() {
     const wantsAdmin = document.getElementById('screen-reg-admin-chk').checked;
     const adminKey = document.getElementById('screen-reg-admin-key')?.value.trim();
 
-    if (!name || pin.length < 4) return alert('সঠিক নাম ও ৪ সংখ্যার গোপন পিন দিন।');
-    if (!/^\+?\d{10,15}$/.test(phone)) return alert('সঠিক মোবাইল / ফোন নম্বর দিন (যেমন: 017XXXXXXXX)।');
+    if (!name || pin.length < 4) return showToast('সঠিক নাম ও ৪ সংখ্যার পিন দিন', 'error');
+    if (!/^\+?\d{10,15}$/.test(phone)) return showToast('সঠিক মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)', 'error');
     if (state.members.some(m => normalizePhone(m.phone) === phone)) {
-      return alert('⚠️ এই ফোন নম্বর দিয়ে ইতিমধ্যেই একটি অ্যাকাউন্ট খোলা আছে! অনুগ্রহ করে লগইন করুন।');
+      return showToast('এই ফোন নম্বর দিয়ে ইতিমধ্যেই রেজিস্ট্রেশন করা আছে', 'error');
     }
 
     let isAdmin = false;
     if (wantsAdmin) {
-      if (adminKey !== (state.adminCode || '1751')) return alert('ভুল অ্যাডমিন কোড!');
+      if (adminKey !== (state.adminCode || '1751')) return showToast('ভুল অ্যাডমিন কোড', 'error');
       isAdmin = true;
       isAdminUnlockedInSession = true;
     }
 
-    const deviceId = getDeviceId();
-    const newMember = { id: 'm_' + Date.now(), name, phone, age, pin, isAdmin, deviceId, photo: tempPhotoData || '' };
+    const newMember = {
+      id: 'm_' + Date.now(),
+      name,
+      phone,
+      age,
+      pin,
+      isAdmin,
+      deviceId: getDeviceId(),
+      joinedDate: getTodayStr(),
+      photo: tempPhotoData || ''
+    };
     state.members.push(newMember);
     currentLoggedInUser = newMember;
     localStorage.setItem('ih_current_user', JSON.stringify(currentLoggedInUser));
@@ -387,12 +443,10 @@ function setupEventListeners() {
     saveState();
     document.getElementById('screen-reg-form').reset();
     tempPhotoData = '';
-    document.getElementById('screen-photo-preview').innerHTML = '📷';
     evaluateScreen();
-    alert(`🎉 স্বাগতম ${name}! আপনার Ideal Home প্রোফাইল তৈরি হয়েছে। পরের বার থেকে অটোমেটিক লগইন থাকবে।`);
+    showToast(`স্বাগতম ${name}! প্রোফাইল তৈরি হয়েছে`);
   });
 
-  // Login
   document.getElementById('screen-login-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const memberId = document.getElementById('screen-login-member-select').value;
@@ -400,7 +454,7 @@ function setupEventListeners() {
     const member = state.members.find(m => m.id === memberId);
 
     if (!member) return;
-    if (member.pin && member.pin !== pin) return alert('ভুল পিন কোড!');
+    if (member.pin && member.pin !== pin) return showToast('ভুল পিন কোড!', 'error');
 
     currentLoggedInUser = member;
     if (member.isAdmin) isAdminUnlockedInSession = true;
@@ -408,35 +462,28 @@ function setupEventListeners() {
     localStorage.removeItem('ih_manual_logout');
     document.getElementById('screen-login-form').reset();
     evaluateScreen();
-    alert(`✅ স্বাগতম ${member.name}!`);
+    showToast(`স্বাগতম ${member.name}`);
   });
 
-  // Date pickers
-  const datePicker = document.getElementById('meal-date-picker');
-  datePicker.value = state.selectedDate;
-  datePicker.addEventListener('change', (e) => { state.selectedDate = e.target.value; renderSelectedDateMeal(); });
-
-  // Expense form
   const expForm = document.getElementById('expense-form');
   const expDate = document.getElementById('exp-date');
-  expDate.value = state.selectedDate;
+  expDate.value = getTodayStr();
   expForm.addEventListener('submit', (e) => {
     e.preventDefault();
     if (!currentLoggedInUser) return;
     const date = expDate.value;
     const desc = document.getElementById('exp-desc').value.trim();
     const amount = parseFloat(document.getElementById('exp-amount').value) || 0;
-    if (amount <= 0) return alert('টাকার সঠিক পরিমাণ দিন');
+    if (amount <= 0) return showToast('সঠিক টাকার পরিমাণ দিন', 'error');
 
     state.expenses.unshift({ id: Date.now().toString(), date, memberId: currentLoggedInUser.id, desc, amount });
     saveState();
     expForm.reset();
-    expDate.value = state.selectedDate;
+    expDate.value = getTodayStr();
     renderAll();
-    alert('✅ বাজার খরচ সংরক্ষিত!');
+    showToast('বাজার খরচ সেভ হয়েছে');
   });
 
-  // Admin PIN gate
   document.getElementById('unified-admin-gate-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const entered = document.getElementById('unified-admin-pin').value.trim();
@@ -444,49 +491,48 @@ function setupEventListeners() {
       isAdminUnlockedInSession = true;
       document.getElementById('unified-admin-pin').value = '';
       renderAdminSection(calculateStats());
-      alert('👑 অ্যাডমিন মোড আনলক!');
+      showToast('ম্যানেজার কন্ট্রোল রুম আনলক হয়েছে');
     } else {
-      alert('ভুল পাসকোড!');
+      showToast('ভুল পাসকোড!', 'error');
     }
   });
 
-  // Admin meal date
   const admMealDatePicker = document.getElementById('adm-meal-date-picker');
   admMealDatePicker.value = state.selectedDate;
-  admMealDatePicker.addEventListener('change', (e) => { state.selectedDate = e.target.value; renderMasterMealRows(); });
+  admMealDatePicker.addEventListener('change', (e) => {
+    state.selectedDate = e.target.value;
+    renderMasterMealRows();
+  });
 
-  // Admin deposit
   const admDepForm = document.getElementById('adm-dep-form');
   const admDepDate = document.getElementById('adm-dep-date');
-  admDepDate.value = state.selectedDate;
+  admDepDate.value = getTodayStr();
   admDepForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    if (!isAdminUnlockedInSession) return alert('অ্যাডমিন অ্যাক্সেস প্রয়োজন।');
+    if (!isAdminUnlockedInSession) return showToast('অ্যাডমিন অ্যাক্সেস প্রয়োজন', 'error');
     const date = admDepDate.value;
     const memberId = document.getElementById('adm-dep-member-select').value;
     const amount = parseFloat(document.getElementById('adm-dep-amount').value) || 0;
-    if (amount <= 0) return alert('সঠিক টাকার পরিমাণ দিন');
+    if (amount <= 0) return showToast('সঠিক টাকার পরিমাণ দিন', 'error');
 
     state.deposits.unshift({ id: Date.now().toString(), date, memberId, amount });
     saveState();
     admDepForm.reset();
-    admDepDate.value = state.selectedDate;
+    admDepDate.value = getTodayStr();
     renderAll();
-    alert('✅ কিস্তি রেকর্ড হয়েছে!');
+    showToast('কিস্তি জমা রেকর্ড হয়েছে');
   });
 
-  // Admin change code
   document.getElementById('adm-change-code-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const newCode = document.getElementById('adm-new-passcode').value.trim();
-    if (!newCode || newCode.length < 4) return alert('কমপক্ষে ৪ সংখ্যার পাসকোড দিন।');
+    if (!newCode || newCode.length < 4) return showToast('কমপক্ষে ৪ সংখ্যার পাসকোড দিন', 'error');
     state.adminCode = newCode;
     saveState();
     document.getElementById('adm-change-code-form').reset();
-    alert(`🎉 পাসকোড পরিবর্তন হয়েছে!`);
+    showToast('অ্যাডমিন পাসকোড পরিবর্তন হয়েছে');
   });
 
-  // Edit profile
   document.getElementById('edit-profile-form').addEventListener('submit', (e) => {
     e.preventDefault();
     if (!currentLoggedInUser) return;
@@ -495,11 +541,9 @@ function setupEventListeners() {
     const newAge = parseInt(document.getElementById('edit-prof-age').value) || 22;
     const newPin = document.getElementById('edit-prof-pin').value.trim();
 
-    if (newPhone && !/^\+?\d{10,15}$/.test(newPhone)) {
-      return alert('সঠিক মোবাইল / ফোন নম্বর দিন।');
-    }
+    if (newPhone && !/^\+?\d{10,15}$/.test(newPhone)) return showToast('সঠিক ফোন নম্বর দিন', 'error');
     if (newPhone && state.members.some(m => m.id !== currentLoggedInUser.id && normalizePhone(m.phone) === newPhone)) {
-      return alert('এই ফোন নম্বরটি অন্য একজন সদস্য ব্যবহার করছেন!');
+      return showToast('এই ফোন নম্বরটি অন্য সদস্য ব্যবহার করছেন', 'error');
     }
 
     const member = state.members.find(m => m.id === currentLoggedInUser.id);
@@ -515,7 +559,7 @@ function setupEventListeners() {
       updateHeaderAndProfile();
       renderAll();
       document.getElementById('edit-prof-pin').value = '';
-      alert('✅ প্রোফাইল আপডেট হয়েছে!');
+      showToast('প্রোফাইল আপডেট হয়েছে');
     }
   });
 }
@@ -529,166 +573,312 @@ function switchTab(tabName) {
   renderAll();
 }
 
-// Calculations
-function calculateStats() {
-  const totalExpense = state.expenses.reduce((a, c) => a + c.amount, 0);
-  const totalDeposit = state.deposits.reduce((a, c) => a + c.amount, 0);
-  const memberStats = {};
-  state.members.forEach(m => { memberStats[m.id] = { name: m.name, age: m.age || 22, isAdmin: m.isAdmin, photo: m.photo || '', meals: 0, deposit: 0, cost: 0, balance: 0 }; });
-
-  let totalMeals = 0;
-  Object.entries(state.meals).forEach(([date, dayObj]) => {
-    state.members.forEach(m => {
-      const meal = dayObj[m.id] || { day: 1, night: 1, custom: 0 };
-      const count = (meal.day ? 1 : 0) + (meal.night ? 1 : 0) + (parseInt(meal.custom) || 0);
-      if (memberStats[m.id]) { memberStats[m.id].meals += count; totalMeals += count; }
-    });
-  });
-
-  state.deposits.forEach(d => { if (memberStats[d.memberId]) memberStats[d.memberId].deposit += d.amount; });
-
-  const mealRate = totalMeals > 0 ? (totalExpense / totalMeals) : 0;
-  state.members.forEach(m => { const s = memberStats[m.id]; s.cost = s.meals * mealRate; s.balance = s.deposit - s.cost; });
-
-  return { totalExpense, totalDeposit, totalMeals, mealRate, memberStats };
+// Month Date Utilities
+function getDaysInMonth(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  return new Date(y, m, 0).getDate();
 }
 
-// Render
-function renderAll() {
-  if (!currentLoggedInUser) return;
-  const stats = calculateStats();
-  renderPersonalDashboard(stats);
-  renderSelectedDateMeal();
-  renderPersonalRecentMeals();
-  renderMyExpenses();
-  renderAdminSection(stats);
-}
-
-function renderPersonalDashboard(stats) {
-  const s = stats.memberStats[currentLoggedInUser.id] || { meals: 0, deposit: 0, cost: 0, balance: 0 };
-  document.getElementById('personalWelcomeTitle').textContent = `স্বাগতম, ${currentLoggedInUser.name}!`;
-  document.getElementById('my-stat-deposit').textContent = `৳ ${s.deposit.toLocaleString()}`;
-  document.getElementById('my-stat-meals').textContent = `${s.meals} টি`;
-  document.getElementById('my-stat-cost').textContent = `৳ ${s.cost.toFixed(1)}`;
-
-  const balEl = document.getElementById('my-stat-balance');
-  const statusBadge = document.getElementById('my-balance-status-badge');
-  if (s.balance >= 0) {
-    balEl.textContent = `+ ৳ ${Math.abs(s.balance).toFixed(1)}`;
-    balEl.className = 'text-xl sm:text-2xl font-bold text-emerald-400 mt-1';
-    statusBadge.textContent = `মেস থেকে পাবেন ৳ ${Math.abs(s.balance).toFixed(1)}`;
-    statusBadge.className = 'font-bold text-sm text-emerald-400';
-  } else {
-    balEl.textContent = `- ৳ ${Math.abs(s.balance).toFixed(1)}`;
-    balEl.className = 'text-xl sm:text-2xl font-bold text-rose-400 mt-1';
-    statusBadge.textContent = `মেসকে পরিশোধ করতে হবে ৳ ${Math.abs(s.balance).toFixed(1)}`;
-    statusBadge.className = 'font-bold text-sm text-rose-400';
+function getMonthDates(ym) {
+  const total = getDaysInMonth(ym);
+  const arr = [];
+  for (let d = 1; d <= total; d++) {
+    arr.push(`${ym}-${String(d).padStart(2, '0')}`);
   }
-  document.getElementById('general-meal-rate').textContent = `৳ ${stats.mealRate.toFixed(2)} / মিল`;
-
-  const today = new Date().toISOString().split('T')[0];
-  document.getElementById('today-date-badge').textContent = today;
-  const todayMeal = getMemberMeal(today, currentLoggedInUser.id);
-  const lunchBtn = document.getElementById('today-lunch-btn');
-  const dinnerBtn = document.getElementById('today-dinner-btn');
-  lunchBtn.className = todayMeal.day ? 'block mx-auto px-4 py-2 rounded-xl text-xs font-bold transition bg-emerald-600 hover:bg-emerald-500 text-white shadow' : 'block mx-auto px-4 py-2 rounded-xl text-xs font-bold transition bg-slate-800 text-slate-400 hover:bg-slate-700';
-  lunchBtn.textContent = todayMeal.day ? '☀️ দুপুর: চালু (১)' : '☀️ দুপুর: বন্ধ (০)';
-  dinnerBtn.className = todayMeal.night ? 'block mx-auto px-4 py-2 rounded-xl text-xs font-bold transition bg-indigo-600 hover:bg-indigo-500 text-white shadow' : 'block mx-auto px-4 py-2 rounded-xl text-xs font-bold transition bg-slate-800 text-slate-400 hover:bg-slate-700';
-  dinnerBtn.textContent = todayMeal.night ? '🌙 রাত: চালু (১)' : '🌙 রাত: বন্ধ (০)';
+  return arr;
 }
 
-function getMemberMeal(date, memberId) {
+function getEffectiveMeal(date, member) {
+  const saved = state.meals[date]?.[member.id];
+  if (saved) return { day: saved.day ? 1 : 0, night: saved.night ? 1 : 0, custom: parseInt(saved.custom) || 0, explicit: true };
+  return { day: 1, night: 1, custom: 0, explicit: false };
+}
+
+function getOrInitMealEntry(date, memberId) {
   if (!state.meals[date]) state.meals[date] = {};
   if (!state.meals[date][memberId]) state.meals[date][memberId] = { day: 1, night: 1, custom: 0 };
   return state.meals[date][memberId];
 }
 
+// Monthly Financial & Attendance Stats
+function calculateStats() {
+  const ym = state.selectedMonth;
+  const today = getTodayStr();
+  const dates = getMonthDates(ym);
+
+  const monthExpenses = state.expenses.filter(e => (e.date || '').startsWith(ym));
+  const monthDeposits = state.deposits.filter(d => (d.date || '').startsWith(ym));
+
+  const totalExpense = monthExpenses.reduce((a, c) => a + c.amount, 0);
+  const totalDeposit = monthDeposits.reduce((a, c) => a + c.amount, 0);
+
+  const memberStats = {};
+  state.members.forEach(m => {
+    memberStats[m.id] = { name: m.name, phone: m.phone || '', age: m.age || 22, isAdmin: m.isAdmin, meals: 0, deposit: 0, cost: 0, balance: 0 };
+  });
+
+  let totalMeals = 0;
+  dates.forEach(d => {
+    if (d > today) return; // Only count up to today for accurate rate & balance
+    state.members.forEach(m => {
+      const startDate = m.joinedDate || today;
+      const hasExplicit = Boolean(state.meals[d]?.[m.id]);
+      if (d < startDate && !hasExplicit) return;
+      const meal = getEffectiveMeal(d, m);
+      const count = meal.day + meal.night + meal.custom;
+      memberStats[m.id].meals += count;
+      totalMeals += count;
+    });
+  });
+
+  monthDeposits.forEach(d => { if (memberStats[d.memberId]) memberStats[d.memberId].deposit += d.amount; });
+
+  const mealRate = totalMeals > 0 ? (totalExpense / totalMeals) : 0;
+  state.members.forEach(m => {
+    const s = memberStats[m.id];
+    s.cost = s.meals * mealRate;
+    s.balance = s.deposit - s.cost;
+  });
+
+  return { ym, totalExpense, totalDeposit, totalMeals, mealRate, memberStats, monthExpenses, monthDeposits };
+}
+
+// Meal Rate Animation Zone Helper (35-45 Green | 45-55 Yellow | 55-60+ Red)
+function getRateZone(rate) {
+  if (!rate || rate <= 0) {
+    return { cls: 'rate-anim-neutral', dot: 'bg-slate-500', ping: 'hidden', badgeCls: 'bg-slate-800 text-slate-300 border-slate-700', label: 'হিসাব শুরু হয়নি' };
+  }
+  if (rate <= 45) {
+    return {
+      cls: 'rate-anim-green',
+      dot: 'bg-emerald-400',
+      ping: 'status-dot-ping bg-emerald-400',
+      badgeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+      label: rate >= 35 ? 'স্বাভাবিক রেট (৩৫–৪৫৳)' : 'সাশ্রয়ী রেট (<৩৫৳)'
+    };
+  }
+  if (rate <= 55) {
+    return {
+      cls: 'rate-anim-yellow',
+      dot: 'bg-amber-400',
+      ping: 'status-dot-ping bg-amber-400',
+      badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+      label: 'মাঝারি রেট (৪৫–৫৫৳)'
+    };
+  }
+  return {
+    cls: 'rate-anim-red',
+    dot: 'bg-rose-500',
+    ping: 'status-dot-ping bg-rose-500',
+    badgeCls: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+    label: rate <= 60 ? 'বেশি খরচ (৫৫–৬০৳)' : 'অতিরিক্ত খরচ (৬০৳+)'
+  };
+}
+
+// Render All
+function renderAll() {
+  if (!currentLoggedInUser) return;
+  const stats = calculateStats();
+  renderPersonalDashboard(stats);
+  renderMonthlyHajiraKhata();
+  renderMyExpenses(stats);
+  renderAdminSection(stats);
+}
+
+function renderPersonalDashboard(stats) {
+  const s = stats.memberStats[currentLoggedInUser.id] || { meals: 0, deposit: 0, cost: 0, balance: 0 };
+  document.getElementById('personalWelcomeTitle').textContent = currentLoggedInUser.name;
+  document.getElementById('dash-month-badge').textContent = formatMonthBn(stats.ym);
+  document.getElementById('my-stat-deposit').textContent = `৳ ${s.deposit.toLocaleString()}`;
+  document.getElementById('my-stat-meals').textContent = `${s.meals} টি`;
+  document.getElementById('my-stat-cost').textContent = `৳ ${s.cost.toFixed(0)}`;
+
+  const balEl = document.getElementById('my-stat-balance');
+  const statusBadge = document.getElementById('my-balance-status-badge');
+  if (s.balance >= 0) {
+    balEl.textContent = `+ ৳ ${Math.abs(s.balance).toFixed(0)}`;
+    balEl.className = 'text-2xl sm:text-3xl font-bold tabular-nums text-emerald-400 mt-0.5';
+    statusBadge.textContent = `মেস থেকে পাবেন ৳ ${Math.abs(s.balance).toFixed(0)}`;
+    statusBadge.className = 'text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+  } else {
+    balEl.textContent = `- ৳ ${Math.abs(s.balance).toFixed(0)}`;
+    balEl.className = 'text-2xl sm:text-3xl font-bold tabular-nums text-rose-400 mt-0.5';
+    statusBadge.textContent = `মেসকে দিতে হবে ৳ ${Math.abs(s.balance).toFixed(0)}`;
+    statusBadge.className = 'text-xs font-semibold px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30';
+  }
+
+  // Animated Rate Card
+  const zone = getRateZone(stats.mealRate);
+  document.getElementById('dash-rate-card').className = `${zone.cls} rounded-2xl p-4 flex items-center justify-between gap-3 transition-all`;
+  document.getElementById('dash-rate-dot').className = `relative inline-flex rounded-full h-3.5 w-3.5 ${zone.dot}`;
+  document.getElementById('dash-rate-ping').className = zone.ping === 'hidden' ? 'hidden' : `absolute inline-flex h-full w-full rounded-full opacity-75 ${zone.ping}`;
+  document.getElementById('general-meal-rate').textContent = `৳ ${stats.mealRate.toFixed(2)} / মিল`;
+  const rBadge = document.getElementById('dash-rate-badge');
+  rBadge.textContent = zone.label;
+  rBadge.className = `inline-block text-[11px] font-semibold px-2.5 py-1 rounded-lg border ${zone.badgeCls}`;
+
+  // Today's Quick Toggles
+  const today = getTodayStr();
+  document.getElementById('today-date-badge').textContent = `তারিখ: ${today}`;
+  const todayMeal = getEffectiveMeal(today, currentLoggedInUser);
+
+  applySwitchBtn('today-lunch-btn', 'today-lunch-sub', 'today-lunch-pill', todayMeal.day, 'চালু (১)', 'বন্ধ (০)');
+  applySwitchBtn('today-dinner-btn', 'today-dinner-sub', 'today-dinner-pill', todayMeal.night, 'চালু (১)', 'বন্ধ (০)');
+}
+
+function applySwitchBtn(btnId, subId, pillId, isOn, onTxt, offTxt) {
+  const btn = document.getElementById(btnId);
+  const sub = document.getElementById(subId);
+  const pill = document.getElementById(pillId);
+  const knob = pill?.firstElementChild;
+  if (!btn || !pill || !knob) return;
+
+  if (isOn) {
+    btn.className = 'flex items-center justify-between p-3.5 rounded-xl border bg-emerald-950/50 border-emerald-500/40 text-white transition';
+    pill.className = 'w-10 h-6 rounded-full flex items-center px-1 bg-emerald-500 transition';
+    knob.className = 'w-4 h-4 rounded-full bg-white shadow translate-x-4 transition-transform';
+    sub.textContent = onTxt;
+    sub.className = 'text-[11px] text-emerald-300';
+  } else {
+    btn.className = 'flex items-center justify-between p-3.5 rounded-xl border bg-slate-950 border-slate-800 text-slate-400 transition';
+    pill.className = 'w-10 h-6 rounded-full flex items-center px-1 bg-slate-700 transition';
+    knob.className = 'w-4 h-4 rounded-full bg-slate-300 shadow translate-x-0 transition-transform';
+    sub.textContent = offTxt;
+    sub.className = 'text-[11px] text-rose-400';
+  }
+}
+
 function toggleTodayLunch() {
-  const today = new Date().toISOString().split('T')[0];
-  const meal = getMemberMeal(today, currentLoggedInUser.id);
+  const today = getTodayStr();
+  const meal = getOrInitMealEntry(today, currentLoggedInUser.id);
   meal.day = meal.day ? 0 : 1;
   saveState(); renderAll();
+  showToast(meal.day ? 'আজ দুপুরের মিল চালু করা হয়েছে' : 'আজ দুপুরের মিল বন্ধ করা হয়েছে');
 }
 
 function toggleTodayDinner() {
-  const today = new Date().toISOString().split('T')[0];
-  const meal = getMemberMeal(today, currentLoggedInUser.id);
+  const today = getTodayStr();
+  const meal = getOrInitMealEntry(today, currentLoggedInUser.id);
   meal.night = meal.night ? 0 : 1;
   saveState(); renderAll();
+  showToast(meal.night ? 'আজ রাতের মিল চালু করা হয়েছে' : 'আজ রাতের মিল বন্ধ করা হয়েছে');
 }
 
-function renderSelectedDateMeal() {
-  const date = state.selectedDate;
-  document.getElementById('selected-date-display').textContent = date;
-  const meal = getMemberMeal(date, currentLoggedInUser.id);
-  const total = (meal.day ? 1 : 0) + (meal.night ? 1 : 0) + (parseInt(meal.custom) || 0);
-  document.getElementById('selected-date-total-badge').textContent = `${total} টি মিল`;
+// Monthly Attendance Register (হাজিরা খাতা)
+function renderMonthlyHajiraKhata() {
+  const ym = state.selectedMonth;
+  const today = getTodayStr();
+  const dates = getMonthDates(ym);
+  const startDate = currentLoggedInUser.joinedDate || today;
 
-  const lunchBtn = document.getElementById('sel-lunch-btn');
-  const dinnerBtn = document.getElementById('sel-dinner-btn');
-  lunchBtn.className = meal.day ? 'px-4 py-2 rounded-xl text-xs font-bold transition bg-emerald-600 text-white shadow' : 'px-4 py-2 rounded-xl text-xs font-bold transition bg-slate-800 text-slate-400 hover:bg-slate-700';
-  lunchBtn.textContent = meal.day ? '☀️ দুপুর: চালু (১)' : '☀️ দুপুর: বন্ধ (০)';
-  dinnerBtn.className = meal.night ? 'px-4 py-2 rounded-xl text-xs font-bold transition bg-indigo-600 text-white shadow' : 'px-4 py-2 rounded-xl text-xs font-bold transition bg-slate-800 text-slate-400 hover:bg-slate-700';
-  dinnerBtn.textContent = meal.night ? '🌙 রাত: চালু (১)' : '🌙 রাত: বন্ধ (০)';
-  document.getElementById('sel-custom-input').value = meal.custom || 0;
-}
+  let sumTotal = 0, sumDay = 0, sumNight = 0, sumOff = 0;
 
-function toggleSelectedDateLunch() {
-  const meal = getMemberMeal(state.selectedDate, currentLoggedInUser.id);
-  meal.day = meal.day ? 0 : 1;
-  saveState(); renderAll();
-}
+  const rowsHtml = dates.map(d => {
+    const dt = new Date(d + 'T00:00:00');
+    const dayNum = d.slice(8, 10);
+    const dayName = BN_DAYS[dt.getDay()];
+    const isToday = d === today;
+    const isFuture = d > today;
+    const isBeforeJoin = d < startDate && !state.meals[d]?.[currentLoggedInUser.id];
 
-function toggleSelectedDateDinner() {
-  const meal = getMemberMeal(state.selectedDate, currentLoggedInUser.id);
-  meal.night = meal.night ? 0 : 1;
-  saveState(); renderAll();
-}
+    if (isBeforeJoin) {
+      return `<tr class="opacity-45 bg-slate-950/30">
+        <td class="py-2 px-3 font-medium text-slate-500">${dayNum} <span class="text-[10px]">(${dayName})</span></td>
+        <td colspan="4" class="py-2 px-3 text-center text-[11px] text-slate-600">জয়েন করার আগে</td>
+      </tr>`;
+    }
 
-function updateSelectedDateCustom(val) {
-  const meal = getMemberMeal(state.selectedDate, currentLoggedInUser.id);
-  meal.custom = Math.max(0, parseInt(val) || 0);
-  saveState(); renderAll();
-}
+    const meal = getEffectiveMeal(d, currentLoggedInUser);
+    const dayTotal = meal.day + meal.night + meal.custom;
 
-function renderPersonalRecentMeals() {
-  const container = document.getElementById('personal-recent-meals');
-  const dates = [];
-  const curr = new Date();
-  for (let i = 0; i < 7; i++) { const d = new Date(curr); d.setDate(d.getDate() - i); dates.push(d.toISOString().split('T')[0]); }
+    if (!isFuture) {
+      sumDay += meal.day;
+      sumNight += meal.night;
+      sumTotal += dayTotal;
+      if (!meal.day) sumOff++;
+      if (!meal.night) sumOff++;
+    }
 
-  container.innerHTML = dates.map(d => {
-    const meal = getMemberMeal(d, currentLoggedInUser.id);
-    const count = (meal.day ? 1 : 0) + (meal.night ? 1 : 0) + (parseInt(meal.custom) || 0);
-    return `<div class="flex items-center justify-between p-2.5 bg-slate-950 rounded-xl border border-slate-800/80">
-      <span class="text-slate-300 font-medium">${d}</span>
-      <div class="flex items-center space-x-2 text-[11px]">
-        <span class="${meal.day ? 'text-amber-400' : 'text-slate-600'}">দুপুর: ${meal.day ? '১' : '০'}</span><span>•</span>
-        <span class="${meal.night ? 'text-indigo-400' : 'text-slate-600'}">রাত: ${meal.night ? '১' : '০'}</span><span>•</span>
-        <span class="font-bold text-emerald-400 bg-slate-900 px-2 py-0.5 rounded">মোট: ${count} টি</span>
-      </div></div>`;
+    const lunchBtn = `<button onclick="toggleKhataMeal('${d}','day')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
+      meal.day
+        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+        : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
+    }">${meal.day ? '✓ খেয়েছি' : '✗ বন্ধ'}</button>`;
+
+    const dinnerBtn = `<button onclick="toggleKhataMeal('${d}','night')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
+      meal.night
+        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+        : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
+    }">${meal.night ? '✓ খেয়েছি' : '✗ বন্ধ'}</button>`;
+
+    const guestCtrl = `<div class="inline-flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg px-1 py-0.5">
+      <button onclick="stepKhataCustom('${d}',-1)" class="w-5 h-5 text-slate-400 hover:text-white">-</button>
+      <span class="w-4 text-center tabular-nums text-white">${meal.custom}</span>
+      <button onclick="stepKhataCustom('${d}',1)" class="w-5 h-5 text-slate-400 hover:text-white">+</button>
+    </div>`;
+
+    return `<tr class="${isToday ? 'bg-emerald-950/35 border-l-2 border-l-emerald-500' : isFuture ? 'opacity-65' : ''}">
+      <td class="py-2 px-3">
+        <div class="flex items-center gap-1.5">
+          <span class="font-semibold tabular-nums ${isToday ? 'text-emerald-300' : 'text-white'}">${dayNum}</span>
+          <span class="text-[11px] text-slate-400">${dayName}</span>
+          ${isToday ? '<span class="text-[9px] bg-emerald-600 text-white px-1.5 py-0.5 rounded">আজ</span>' : ''}
+          ${isFuture ? '<span class="text-[9px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded">আগামী</span>' : ''}
+        </div>
+      </td>
+      <td class="py-2 px-2 text-center">${lunchBtn}</td>
+      <td class="py-2 px-2 text-center">${dinnerBtn}</td>
+      <td class="py-2 px-2 text-center">${guestCtrl}</td>
+      <td class="py-2 px-3 text-right font-bold tabular-nums ${dayTotal === 0 ? 'text-rose-400' : 'text-emerald-400'}">${dayTotal}</td>
+    </tr>`;
   }).join('');
+
+  document.getElementById('khata-sum-total').textContent = sumTotal;
+  document.getElementById('khata-sum-day').textContent = sumDay;
+  document.getElementById('khata-sum-night').textContent = sumNight;
+  document.getElementById('khata-sum-off').textContent = sumOff;
+  document.getElementById('khata-tbody').innerHTML = rowsHtml;
 }
 
-function renderMyExpenses() {
+function toggleKhataMeal(date, slot) {
+  const meal = getOrInitMealEntry(date, currentLoggedInUser.id);
+  meal[slot] = meal[slot] ? 0 : 1;
+  saveState(); renderAll();
+}
+
+function stepKhataCustom(date, delta) {
+  const meal = getOrInitMealEntry(date, currentLoggedInUser.id);
+  meal.custom = Math.max(0, Math.min(20, (parseInt(meal.custom) || 0) + delta));
+  saveState(); renderAll();
+}
+
+// My Expenses
+function renderMyExpenses(stats) {
   const container = document.getElementById('my-expenses-list');
-  const myExp = state.expenses.filter(e => e.memberId === currentLoggedInUser.id);
-  if (myExp.length === 0) { container.innerHTML = `<p class="text-xs text-slate-400 py-3 text-center">আপনি এখনো কোনো বাজার খরচ যোগ করেননি।</p>`; return; }
+  const myExp = stats.monthExpenses.filter(e => e.memberId === currentLoggedInUser.id);
+  const mySum = myExp.reduce((a, c) => a + c.amount, 0);
+  document.getElementById('my-expenses-total').textContent = `মোট ৳ ${mySum.toLocaleString()}`;
+
+  if (myExp.length === 0) {
+    container.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">এই মাসে আপনার কোনো বাজার খরচ নেই।</p>`;
+    return;
+  }
   container.innerHTML = myExp.map(e => `
     <div class="flex items-center justify-between p-3 bg-slate-950 rounded-xl border border-slate-800">
-      <div><p class="font-bold text-white text-xs sm:text-sm">${e.desc}</p><p class="text-[11px] text-slate-400">${e.date}</p></div>
-      <div class="flex items-center space-x-2"><span class="font-bold text-rose-400 text-sm">৳ ${e.amount}</span>
-      <button onclick="deleteMyExpense('${e.id}')" class="text-slate-500 hover:text-rose-400 text-xs px-2 py-1">✕</button></div>
+      <div><p class="font-semibold text-white text-xs sm:text-sm">${e.desc}</p><p class="text-[11px] text-slate-400">${e.date}</p></div>
+      <div class="flex items-center gap-2"><span class="font-bold tabular-nums text-rose-400 text-sm">৳ ${e.amount}</span>
+      <button onclick="deleteMyExpense('${e.id}')" class="text-slate-500 hover:text-rose-400 text-xs px-2 py-1">মুছুন</button></div>
     </div>`).join('');
 }
 
 function deleteMyExpense(id) {
-  if (!confirm('এই খরচ মুছতে চান?')) return;
+  if (!confirm('এই বাজার খরচটি মুছতে চান?')) return;
   state.expenses = state.expenses.filter(e => e.id !== id);
   saveState(); renderAll();
+  showToast('খরচ মুছে ফেলা হয়েছে');
 }
 
-// Admin
+// Admin Section
 function renderAdminSection(stats) {
   const gate = document.getElementById('unified-admin-gate');
   const content = document.getElementById('unified-admin-content');
@@ -697,86 +887,170 @@ function renderAdminSection(stats) {
   gate?.classList.add('hidden');
   content?.classList.remove('hidden');
 
+  document.getElementById('adm-month-label').textContent = formatMonthBn(stats.ym);
   document.getElementById('adm-total-dep').textContent = `৳ ${stats.totalDeposit.toLocaleString()}`;
   document.getElementById('adm-total-exp').textContent = `৳ ${stats.totalExpense.toLocaleString()}`;
-  document.getElementById('adm-total-meals').textContent = `${stats.totalMeals} টি`;
+  document.getElementById('adm-total-meals').textContent = `${stats.totalMeals}`;
   document.getElementById('adm-meal-rate').textContent = `৳ ${stats.mealRate.toFixed(2)}`;
-  document.getElementById('adm-member-count').textContent = `${state.members.length} জন সদস্য`;
+  document.getElementById('adm-member-count').textContent = `${state.members.length} জন`;
+
+  const zone = getRateZone(stats.mealRate);
+  document.getElementById('adm-rate-card').className = `${zone.cls} p-3 rounded-xl transition-all`;
 
   const depSelect = document.getElementById('adm-dep-member-select');
-  if (depSelect) depSelect.innerHTML = state.members.map(m => `<option value="${m.id}">${m.name} (${m.isAdmin ? 'অ্যাডমিন' : 'সদস্য'})</option>`).join('');
+  if (depSelect) {
+    const prev = depSelect.value;
+    depSelect.innerHTML = state.members.map(m => `<option value="${m.id}">${m.name}${m.phone ? ' (' + m.phone + ')' : ''}</option>`).join('');
+    if (prev && state.members.some(m => m.id === prev)) depSelect.value = prev;
+  }
 
   const tbody = document.getElementById('adm-summary-tbody');
   tbody.innerHTML = state.members.map(m => {
     const s = stats.memberStats[m.id] || { meals: 0, deposit: 0, cost: 0, balance: 0 };
     const bal = s.balance >= 0
-      ? `<span class="text-emerald-400 font-bold">+ ৳ ${Math.abs(s.balance).toFixed(1)} (পাবে)</span>`
-      : `<span class="text-rose-400 font-bold">- ৳ ${Math.abs(s.balance).toFixed(1)} (দিবে)</span>`;
-    return `<tr onclick="openAdminDepositModal('${m.id}')" class="hover:bg-slate-800/60 transition cursor-pointer" title="জমার ইতিহাস দেখুন">
-      <td class="p-2.5"><span class="text-white font-medium underline decoration-slate-700">${m.name}</span>${m.isAdmin ? '<span class="text-[9px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-1 rounded ml-1">অ্যাডমিন</span>' : ''}</td>
-      <td class="p-2.5 text-center text-teal-300 font-bold">${s.meals}</td>
-      <td class="p-2.5 text-right text-emerald-400">৳ ${s.deposit}</td>
-      <td class="p-2.5 text-right text-slate-300">৳ ${s.cost.toFixed(1)}</td>
+      ? `<span class="text-emerald-400 font-semibold tabular-nums">+৳${Math.abs(s.balance).toFixed(0)}</span>`
+      : `<span class="text-rose-400 font-semibold tabular-nums">-৳${Math.abs(s.balance).toFixed(0)}</span>`;
+    return `<tr onclick="openAdminDepositModal('${m.id}')" class="hover:bg-slate-800/50 transition cursor-pointer">
+      <td class="p-2.5">
+        <div class="font-medium text-white">${m.name}${m.isAdmin ? ' <span class="text-[9px] text-amber-300">(ম্যানেজার)</span>' : ''}</div>
+        ${m.phone ? `<div class="text-[10px] text-slate-500">${m.phone}</div>` : ''}
+      </td>
+      <td class="p-2.5 text-center text-teal-300 font-semibold tabular-nums">${s.meals}</td>
+      <td class="p-2.5 text-right text-emerald-400 tabular-nums">৳${s.deposit}</td>
+      <td class="p-2.5 text-right text-slate-300 tabular-nums">৳${s.cost.toFixed(0)}</td>
       <td class="p-2.5 text-right">${bal}</td></tr>`;
   }).join('');
 
   renderMasterMealRows();
-  renderAdminAllExpenses();
+  renderAdminKhataMatrix(stats);
+  renderAdminAllExpenses(stats);
 }
 
 function renderMasterMealRows() {
   const container = document.getElementById('adm-meal-member-rows');
   const date = state.selectedDate;
+  if (state.members.length === 0) {
+    container.innerHTML = `<p class="text-xs text-slate-400 text-center py-2">কোনো সদস্য নেই</p>`;
+    return;
+  }
   container.innerHTML = state.members.map(m => {
-    if (!state.meals[date]) state.meals[date] = {};
-    if (!state.meals[date][m.id]) state.meals[date][m.id] = { day: 1, night: 1, custom: 0 };
-    const meal = state.meals[date][m.id];
-    const total = (meal.day ? 1 : 0) + (meal.night ? 1 : 0) + (parseInt(meal.custom) || 0);
+    const meal = getEffectiveMeal(date, m);
+    const total = meal.day + meal.night + meal.custom;
     return `<div class="flex flex-wrap items-center justify-between p-2.5 bg-slate-950 rounded-xl border border-slate-800 gap-2">
-      <div><span class="text-xs font-bold text-white">${m.name}</span><span class="text-[10px] text-teal-400 ml-1">(${total} মিল)</span></div>
-      <div class="flex items-center space-x-2">
-        <button onclick="admToggleDay('${date}','${m.id}')" class="px-2.5 py-1 text-xs rounded-lg font-bold transition ${meal.day ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-500'}">দুপুর: ${meal.day ? '১' : '০'}</button>
-        <button onclick="admToggleNight('${date}','${m.id}')" class="px-2.5 py-1 text-xs rounded-lg font-bold transition ${meal.night ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-500'}">রাত: ${meal.night ? '১' : '০'}</button>
-        <input type="number" min="0" max="30" value="${meal.custom||0}" onchange="admSetCustom('${date}','${m.id}',this.value)" class="w-12 bg-slate-800 border border-slate-700 text-center text-xs text-white rounded-lg py-0.5">
+      <div><span class="text-xs font-semibold text-white">${m.name}</span><span class="text-[10px] text-teal-400 ml-1.5">(${total} মিল)</span></div>
+      <div class="flex items-center gap-1.5">
+        <button onclick="admToggleDay('${date}','${m.id}')" class="px-2.5 py-1 text-xs rounded-lg font-medium border transition ${meal.day ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'bg-slate-900 border-slate-800 text-slate-500'}">দুপুর: ${meal.day}</button>
+        <button onclick="admToggleNight('${date}','${m.id}')" class="px-2.5 py-1 text-xs rounded-lg font-medium border transition ${meal.night ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'bg-slate-900 border-slate-800 text-slate-500'}">রাত: ${meal.night}</button>
+        <input type="number" min="0" max="20" value="${meal.custom}" onchange="admSetCustom('${date}','${m.id}',this.value)" class="w-11 bg-slate-900 border border-slate-700 text-center text-xs text-white rounded-lg py-1">
       </div></div>`;
   }).join('');
 }
 
-function admToggleDay(d, id) { state.meals[d][id].day = state.meals[d][id].day ? 0 : 1; saveState(); renderAll(); }
-function admToggleNight(d, id) { state.meals[d][id].night = state.meals[d][id].night ? 0 : 1; saveState(); renderAll(); }
-function admSetCustom(d, id, v) { state.meals[d][id].custom = Math.max(0, parseInt(v) || 0); saveState(); renderAll(); }
+function renderAdminKhataMatrix(stats) {
+  const table = document.getElementById('adm-khata-matrix');
+  if (!table) return;
+  const dates = getMonthDates(stats.ym);
+  const today = getTodayStr();
 
-function renderAdminAllExpenses() {
+  if (state.members.length === 0) {
+    table.innerHTML = `<tr><td class="p-3 text-slate-400">কোনো সদস্য নেই</td></tr>`;
+    return;
+  }
+
+  let html = `<thead class="bg-slate-950 text-slate-400 border-b border-slate-800"><tr>
+    <th class="sticky left-0 z-10 bg-slate-950 px-3 py-2 text-left border-r border-slate-800">সদস্য</th>`;
+  dates.forEach(d => {
+    const isToday = d === today;
+    html += `<th onclick="admSelectMatrixDate('${d}')" class="px-1.5 py-2 cursor-pointer hover:text-white ${isToday ? 'text-emerald-400 font-bold bg-emerald-950/40' : ''}">${d.slice(8, 10)}</th>`;
+  });
+  html += `<th class="px-2.5 py-2 text-emerald-400 border-l border-slate-800">মোট</th></tr></thead><tbody class="divide-y divide-slate-800/70">`;
+
+  state.members.forEach(m => {
+    const mTotal = stats.memberStats[m.id]?.meals || 0;
+    const startDate = m.joinedDate || today;
+    html += `<tr><td class="sticky left-0 z-10 bg-slate-900 px-3 py-2 text-left font-medium text-white border-r border-slate-800 whitespace-nowrap">${m.name}</td>`;
+    dates.forEach(d => {
+      const isFuture = d > today;
+      const isBefore = d < startDate && !state.meals[d]?.[m.id];
+      if (isBefore) {
+        html += `<td class="px-1.5 py-2 text-slate-700">—</td>`;
+      } else {
+        const meal = getEffectiveMeal(d, m);
+        const c = meal.day + meal.night + meal.custom;
+        const cls = isFuture
+          ? 'text-slate-600'
+          : c >= 2 ? 'text-emerald-400 font-semibold' : c === 1 ? 'text-amber-300 font-semibold' : 'text-rose-400';
+        html += `<td onclick="admSelectMatrixDate('${d}')" class="px-1.5 py-2 cursor-pointer hover:bg-slate-800 ${cls}">${c}</td>`;
+      }
+    });
+    html += `<td class="px-2.5 py-2 font-bold text-emerald-400 border-l border-slate-800 tabular-nums">${mTotal}</td></tr>`;
+  });
+
+  html += `</tbody>`;
+  table.innerHTML = html;
+}
+
+function admSelectMatrixDate(date) {
+  state.selectedDate = date;
+  const picker = document.getElementById('adm-meal-date-picker');
+  if (picker) picker.value = date;
+  renderMasterMealRows();
+  showToast(`${date} তারিখের মিল উপরে লোড হয়েছে`);
+}
+
+function admToggleDay(d, id) {
+  const m = getOrInitMealEntry(d, id);
+  m.day = m.day ? 0 : 1;
+  saveState(); renderAll();
+}
+function admToggleNight(d, id) {
+  const m = getOrInitMealEntry(d, id);
+  m.night = m.night ? 0 : 1;
+  saveState(); renderAll();
+}
+function admSetCustom(d, id, v) {
+  const m = getOrInitMealEntry(d, id);
+  m.custom = Math.max(0, parseInt(v) || 0);
+  saveState(); renderAll();
+}
+
+function renderAdminAllExpenses(stats) {
   const container = document.getElementById('adm-all-expenses-list');
-  if (state.expenses.length === 0) { container.innerHTML = `<p class="text-slate-400 text-center py-2">কোনো বাজার খরচ নেই।</p>`; return; }
-  container.innerHTML = state.expenses.map(e => {
+  if (stats.monthExpenses.length === 0) {
+    container.innerHTML = `<p class="text-slate-400 text-center py-3">এই মাসে কোনো বাজার খরচ নেই।</p>`;
+    return;
+  }
+  container.innerHTML = stats.monthExpenses.map(e => {
     const mem = state.members.find(m => m.id === e.memberId);
     return `<div class="flex items-center justify-between p-2.5 bg-slate-950 rounded-xl border border-slate-800">
-      <div><p class="font-bold text-white text-xs">${e.desc}</p><p class="text-[10px] text-slate-400">${e.date} • <strong class="text-emerald-400">${mem ? mem.name : 'অজানা'}</strong></p></div>
-      <div class="flex items-center space-x-2"><span class="font-bold text-rose-400 text-xs">৳ ${e.amount}</span>
+      <div><p class="font-semibold text-white text-xs">${e.desc}</p><p class="text-[10px] text-slate-400">${e.date} • ${mem ? mem.name : 'অজানা'}</p></div>
+      <div class="flex items-center gap-2"><span class="font-bold tabular-nums text-rose-400 text-xs">৳ ${e.amount}</span>
       <button onclick="admDeleteExpense('${e.id}')" class="text-slate-500 hover:text-rose-400 text-xs px-2 py-1">মুছুন</button></div>
     </div>`;
   }).join('');
 }
 
 function admDeleteExpense(id) {
-  if (!confirm('এই খরচ মুছে ফেলতে চান?')) return;
+  if (!confirm('এই বাজার খরচ মুছতে চান?')) return;
   state.expenses = state.expenses.filter(e => e.id !== id);
   saveState(); renderAll();
+  showToast('খরচ মুছে ফেলা হয়েছে');
 }
 
 function admExportBackup() {
   const str = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
   const a = document.createElement('a');
-  a.setAttribute("href", str); a.setAttribute("download", `ideal_home_backup_${new Date().toISOString().split('T')[0]}.json`);
+  a.setAttribute("href", str);
+  a.setAttribute("download", `ideal_home_backup_${getTodayStr()}.json`);
   a.click();
+  showToast('ব্যাকআপ ডাউনলোড হচ্ছে');
 }
 
 function admResetMonth() {
-  if (confirm('⚠️ এটি সকল মিল, বাজার খরচ ও কিস্তি মুছে নতুন মাসের হিসাব শুরু করবে। নিশ্চিত?')) {
+  if (confirm('সতর্কতা: এটি সকল মিল, বাজার খরচ ও কিস্তি মুছে নতুন খাতা শুরু করবে। নিশ্চিত?')) {
     state.meals = {}; state.expenses = []; state.deposits = [];
     saveState(); renderAll();
-    alert('নতুন মাসের খাতা শুরু হয়েছে!');
+    showToast('নতুন মাসের খাতা শুরু হয়েছে');
   }
 }
 
@@ -785,14 +1059,14 @@ function openAdminDepositModal(memberId) {
   if (!member) return;
   document.getElementById('adm-dep-modal-title').textContent = `${member.name}-এর কিস্তি জমার ইতিহাস`;
   const list = document.getElementById('adm-dep-modal-list');
-  const memberDeposits = state.deposits.filter(d => d.memberId === memberId);
+  const memberDeposits = state.deposits.filter(d => d.memberId === memberId && (d.date || '').startsWith(state.selectedMonth));
   if (memberDeposits.length === 0) {
-    list.innerHTML = `<p class="text-slate-400 text-center py-4">কোনো কিস্তি জমা নেই।</p>`;
+    list.innerHTML = `<p class="text-slate-400 text-center py-4">এই মাসে কোনো কিস্তি জমা নেই।</p>`;
   } else {
     list.innerHTML = memberDeposits.map(d => `
       <div class="flex items-center justify-between p-2.5 bg-slate-950 rounded-xl border border-slate-800">
-        <span class="text-slate-300 font-medium">📅 ${d.date}</span>
-        <div class="flex items-center space-x-2"><span class="font-bold text-emerald-400">+ ৳ ${d.amount}</span>
+        <span class="text-slate-300 font-medium">${d.date}</span>
+        <div class="flex items-center gap-2"><span class="font-bold tabular-nums text-emerald-400">+ ৳ ${d.amount}</span>
         <button onclick="admDeleteDeposit('${d.id}','${memberId}')" class="text-slate-500 hover:text-rose-400 px-1.5">✕</button></div>
       </div>`).join('');
   }
@@ -802,10 +1076,10 @@ function openAdminDepositModal(memberId) {
 function closeAdminDepositModal() { document.getElementById('adm-deposit-modal').classList.add('hidden'); }
 
 function admDeleteDeposit(depositId, memberId) {
-  if (!confirm('এই জমা মুছতে চান?')) return;
+  if (!confirm('এই জমার এন্ট্রি মুছতে চান?')) return;
   state.deposits = state.deposits.filter(d => d.id !== depositId);
   saveState(); renderAll(); openAdminDepositModal(memberId);
+  showToast('জমার এন্ট্রি মুছে ফেলা হয়েছে');
 }
 
-// Start
 document.addEventListener('DOMContentLoaded', initApp);
