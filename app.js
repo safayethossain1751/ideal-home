@@ -41,6 +41,8 @@ let state = {
   meals: {},
   expenses: [],
   deposits: [],
+  bibidhExpenses: [],
+  bibidhDeposits: [],
   notifications: [],
   adminCode: '1751',
   selectedDate: getTodayStr(),
@@ -146,6 +148,8 @@ function setupFirebaseListener() {
     delete state.meals.init;
     state.expenses = Array.isArray(data.expenses) ? data.expenses.filter(e => e !== '__EMPTY__') : [];
     state.deposits = Array.isArray(data.deposits) ? data.deposits.filter(d => d !== '__EMPTY__') : [];
+    state.bibidhExpenses = Array.isArray(data.bibidhExpenses) ? data.bibidhExpenses.filter(b => b !== '__EMPTY__') : [];
+    state.bibidhDeposits = Array.isArray(data.bibidhDeposits) ? data.bibidhDeposits.filter(b => b !== '__EMPTY__') : [];
     state.notifications = Array.isArray(data.notifications) ? data.notifications.filter(n => n !== '__EMPTY__') : [];
     if (data.adminCode) state.adminCode = data.adminCode;
 
@@ -169,11 +173,14 @@ function setupFirebaseListener() {
       }
     }
 
-    // Live alert if manager receives new unread meal-off notification
+    // Live OS/Phone notification + toast when manager gets a meal-off notification
     const unread = state.notifications.filter(n => !n.read).length;
     if (isAdminUnlockedInSession && lastNotifCount !== -1 && unread > lastNotifCount) {
       const latest = state.notifications[0];
-      if (latest) showToast(`🔔 ${latest.message}`, 'warn');
+      if (latest) {
+        showToast(`🔔 ${latest.message}`, 'warn');
+        sendPhoneAlert('Ideal Home — মিল বন্ধ হয়েছে', latest.message);
+      }
     }
     lastNotifCount = unread;
 
@@ -198,6 +205,8 @@ function saveToFirebase() {
     meals: Object.keys(state.meals).length > 0 ? state.meals : { init: 'true' },
     expenses: state.expenses.length > 0 ? state.expenses : ['__EMPTY__'],
     deposits: state.deposits.length > 0 ? state.deposits : ['__EMPTY__'],
+    bibidhExpenses: state.bibidhExpenses.length > 0 ? state.bibidhExpenses : ['__EMPTY__'],
+    bibidhDeposits: state.bibidhDeposits.length > 0 ? state.bibidhDeposits : ['__EMPTY__'],
     notifications: state.notifications.length > 0 ? state.notifications.slice(0, 40) : ['__EMPTY__'],
     adminCode: state.adminCode
   }).catch(err => console.error('Save error:', err));
@@ -213,6 +222,8 @@ function loadLocalState() {
   const savedMeals = localStorage.getItem('ih_meals');
   const savedExpenses = localStorage.getItem('ih_expenses');
   const savedDeposits = localStorage.getItem('ih_deposits');
+  const savedBibExp = localStorage.getItem('ih_bibidh_exp');
+  const savedBibDep = localStorage.getItem('ih_bibidh_dep');
   const savedNotifs = localStorage.getItem('ih_notifications');
   const savedUser = localStorage.getItem('ih_current_user');
   const savedAdminCode = localStorage.getItem('ih_admin_code');
@@ -221,6 +232,8 @@ function loadLocalState() {
   state.meals = savedMeals ? JSON.parse(savedMeals) : {};
   state.expenses = savedExpenses ? JSON.parse(savedExpenses) : [];
   state.deposits = savedDeposits ? JSON.parse(savedDeposits) : [];
+  state.bibidhExpenses = savedBibExp ? JSON.parse(savedBibExp) : [];
+  state.bibidhDeposits = savedBibDep ? JSON.parse(savedBibDep) : [];
   state.notifications = savedNotifs ? JSON.parse(savedNotifs) : [];
   if (savedAdminCode) state.adminCode = savedAdminCode;
 
@@ -237,8 +250,57 @@ function saveLocalOnly() {
   localStorage.setItem('ih_meals', JSON.stringify(state.meals));
   localStorage.setItem('ih_expenses', JSON.stringify(state.expenses));
   localStorage.setItem('ih_deposits', JSON.stringify(state.deposits));
+  localStorage.setItem('ih_bibidh_exp', JSON.stringify(state.bibidhExpenses));
+  localStorage.setItem('ih_bibidh_dep', JSON.stringify(state.bibidhDeposits));
   localStorage.setItem('ih_notifications', JSON.stringify(state.notifications));
   localStorage.setItem('ih_admin_code', state.adminCode);
+}
+
+// Native Phone / OS Push Notification Helpers
+function sendPhoneAlert(title, body) {
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.ready.then(reg => {
+      reg.showNotification(title, {
+        body,
+        icon: './icon-192.png',
+        badge: './icon-192.png',
+        vibrate: [200, 100, 200],
+        tag: 'ideal-home-meal-alert'
+      });
+    }).catch(() => {
+      try { new Notification(title, { body, icon: './icon-192.png' }); } catch (e) {}
+    });
+  } else {
+    try { new Notification(title, { body, icon: './icon-192.png' }); } catch (e) {}
+  }
+}
+
+function requestPhoneNotificationAccess() {
+  if (typeof Notification === 'undefined') {
+    return showToast('এই ব্রাউজার ফোন নোটিফিকেশন সাপোর্ট করে না', 'error');
+  }
+  Notification.requestPermission().then(perm => {
+    updatePhoneNotifButton();
+    if (perm === 'granted') {
+      sendPhoneAlert('Ideal Home অ্যালার্ট চালু হয়েছে', 'এখন থেকে কেউ মিল অফ করলে সরাসরি আপনার ফোনে মেসেজ/নোটিফিকেশন আসবে!');
+      showToast('ফোন নোটিফিকেশন চালু হয়েছে ✓');
+    } else {
+      showToast('ফোনের Settings থেকে Notification Allow করে দিন', 'warn');
+    }
+  });
+}
+
+function updatePhoneNotifButton() {
+  const btn = document.getElementById('btn-enable-phone-notif');
+  if (!btn || typeof Notification === 'undefined') return;
+  if (Notification.permission === 'granted') {
+    btn.textContent = 'ফোনে চালু আছে ✓';
+    btn.className = 'bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold px-2.5 py-1 rounded-lg';
+  } else {
+    btn.textContent = 'ফোনে অ্যালার্ট চালু করুন';
+    btn.className = 'bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg transition active:scale-95';
+  }
 }
 
 // Notification helper when a member turns meals OFF
@@ -545,6 +607,41 @@ function setupEventListeners() {
     showToast('কিস্তি জমা রেকর্ড হয়েছে');
   });
 
+  // Bibidh Expense & Deposit Forms
+  const bibExpDate = document.getElementById('bibidh-exp-date');
+  if (bibExpDate) bibExpDate.value = getTodayStr();
+  document.getElementById('adm-bibidh-exp-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!isAdminUnlockedInSession) return showToast('অ্যাডমিন অ্যাক্সেস প্রয়োজন', 'error');
+    const date = bibExpDate.value;
+    const desc = document.getElementById('bibidh-exp-desc').value.trim();
+    const amount = parseFloat(document.getElementById('bibidh-exp-amount').value) || 0;
+    if (!desc || amount <= 0) return showToast('সঠিক বিবরণ ও টাকা দিন', 'error');
+    state.bibidhExpenses.unshift({ id: 'be_' + Date.now(), date, desc, amount });
+    saveState();
+    e.target.reset();
+    bibExpDate.value = getTodayStr();
+    renderAll();
+    showToast(`বিবিধ খরচ যোগ হয়েছে (÷৭ = ৳${Math.ceil(amount / 7)}/জন)`);
+  });
+
+  const bibDepDate = document.getElementById('bibidh-dep-date');
+  if (bibDepDate) bibDepDate.value = getTodayStr();
+  document.getElementById('adm-bibidh-dep-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!isAdminUnlockedInSession) return showToast('অ্যাডমিন অ্যাক্সেস প্রয়োজন', 'error');
+    const date = bibDepDate.value;
+    const memberId = document.getElementById('bibidh-dep-member-select').value;
+    const amount = parseFloat(document.getElementById('bibidh-dep-amount').value) || 0;
+    if (!memberId || amount <= 0) return showToast('সদস্য ও সঠিক টাকা দিন', 'error');
+    state.bibidhDeposits.unshift({ id: 'bd_' + Date.now(), date, memberId, amount });
+    saveState();
+    e.target.reset();
+    bibDepDate.value = getTodayStr();
+    renderAll();
+    showToast('বিবিধ জমা রেকর্ড হয়েছে');
+  });
+
   document.getElementById('adm-change-code-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const newCode = document.getElementById('adm-new-passcode').value.trim();
@@ -595,7 +692,7 @@ function switchTab(tabName) {
 }
 
 function switchAdminSubTab(sub) {
-  ['ledger', 'deposit', 'khata', 'audit'].forEach(s => {
+  ['ledger', 'deposit', 'khata', 'bibidh', 'audit'].forEach(s => {
     document.getElementById(`adm-sub-${s}`)?.classList.toggle('hidden', s !== sub);
     const btn = document.getElementById(`adm-sub-btn-${s}`);
     if (btn) {
@@ -665,10 +762,10 @@ function calculateStats() {
 
   let totalMeals = 0;
   dates.forEach(d => {
-    if (d > today) return;
     state.members.forEach(m => {
       const startDate = m.joinedDate || today;
       const hasExplicit = Boolean(state.meals[d]?.[m.id]);
+      if (d > today && !hasExplicit) return;
       if (d < startDate && !hasExplicit) return;
       const meal = getEffectiveMeal(d, m);
       const count = meal.day + meal.night + meal.custom;
@@ -887,7 +984,7 @@ function renderMonthlyHajiraKhata() {
     const meal = getEffectiveMeal(d, currentLoggedInUser);
     const dayTotal = meal.day + meal.night + meal.custom;
 
-    if (!isFuture) {
+    if (!isFuture || meal.explicit) {
       sumDay += meal.day;
       sumNight += meal.night;
       sumTotal += dayTotal;
@@ -1022,6 +1119,7 @@ function deleteMyExpense(id) {
 
 // Manager Section
 function renderAdminNotifications() {
+  updatePhoneNotifButton();
   const unreadCount = state.notifications.filter(n => !n.read).length;
   const navDot = document.getElementById('nav-admin-badge');
   if (navDot) navDot.classList.toggle('hidden', unreadCount === 0);
@@ -1041,11 +1139,14 @@ function renderAdminNotifications() {
 
   list.innerHTML = state.notifications.slice(0, 15).map(n => `
     <div class="flex items-start justify-between gap-2 p-2.5 rounded-xl border ${n.read ? 'bg-slate-950/60 border-slate-800/70 text-slate-400' : 'bg-amber-950/30 border-amber-500/40 text-white'}">
-      <div>
+      <div class="flex-1">
         <p class="font-medium">${n.message}</p>
         <p class="text-[10px] text-slate-400 mt-0.5">${n.time || ''}</p>
       </div>
-      ${!n.read ? '<span class="w-2 h-2 rounded-full bg-amber-400 mt-1 shrink-0"></span>' : ''}
+      <div class="flex items-center gap-1.5 shrink-0">
+        <a href="sms:01805209334?body=${encodeURIComponent(n.message)}" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-emerald-300 px-2 py-1 rounded-lg border border-slate-700">SMS</a>
+        ${!n.read ? '<span class="w-2 h-2 rounded-full bg-amber-400"></span>' : ''}
+      </div>
     </div>
   `).join('');
 }
@@ -1081,15 +1182,18 @@ function renderAdminSection(stats) {
     if (prev && state.members.some(m => m.id === prev)) depSelect.value = prev;
   }
 
-  // Serial Member Ledger with Red/Yellow/Green Traffic Lights
+  // Serial Member Ledger with Red/Yellow/Green Traffic Lights + Meal Cost Calculation
   const tbody = document.getElementById('adm-summary-tbody');
   tbody.innerHTML = state.members.map((m, idx) => {
-    const s = stats.memberStats[m.id] || { meals: 0, deposit: 0 };
+    const s = stats.memberStats[m.id] || { meals: 0, deposit: 0, cost: 0, balance: 0 };
     const sig = getDepositSignal(s.deposit);
     const due = Math.max(0, MONTHLY_FEE - s.deposit);
     const dueBadge = due === 0
-      ? `<span class="text-emerald-400 font-semibold tabular-nums">পরিশোধ ✓</span>`
+      ? `<span class="text-emerald-400 font-semibold tabular-nums">পূর্ণ ✓</span>`
       : `<span class="${s.deposit < 2700 ? 'text-rose-400' : 'text-amber-300'} font-semibold tabular-nums">৳${due.toLocaleString()}</span>`;
+    const balBadge = s.balance >= 0
+      ? `<span class="text-emerald-400 font-semibold tabular-nums">+৳${Math.abs(s.balance).toFixed(0)}</span>`
+      : `<span class="text-rose-400 font-semibold tabular-nums">-৳${Math.abs(s.balance).toFixed(0)}</span>`;
 
     return `<tr onclick="openAdminDepositModal('${m.id}')" class="hover:bg-slate-800/50 transition cursor-pointer">
       <td class="p-2.5 text-center font-bold text-slate-400">${toBnNum(idx + 1)}</td>
@@ -1108,12 +1212,79 @@ function renderAdminSection(stats) {
       <td class="p-2.5 text-right text-emerald-400 font-semibold tabular-nums">৳${s.deposit.toLocaleString()}</td>
       <td class="p-2.5 text-right">${dueBadge}</td>
       <td class="p-2.5 text-center text-teal-300 font-semibold tabular-nums">${s.meals}</td>
+      <td class="p-2.5 text-right text-slate-300 tabular-nums">৳${s.cost.toFixed(0)}</td>
+      <td class="p-2.5 text-right">${balBadge}</td>
     </tr>`;
   }).join('');
 
   renderMasterMealRows();
   renderAdminKhataMatrix(stats);
+  renderAdminBibidh(stats);
   renderAdminAllExpenses(stats);
+}
+
+// Bibidh (Total / 7 + Red/Yellow/Green Traffic Light)
+function renderAdminBibidh(stats) {
+  const ym = stats.ym;
+  const monthBibExp = state.bibidhExpenses.filter(b => (b.date || '').startsWith(ym));
+  const monthBibDep = state.bibidhDeposits.filter(b => (b.date || '').startsWith(ym));
+
+  const totalBib = monthBibExp.reduce((a, c) => a + c.amount, 0);
+  const perPerson = Math.ceil(totalBib / 7);
+
+  const totEl = document.getElementById('bibidh-total-exp');
+  const perEl = document.getElementById('bibidh-per-person');
+  if (totEl) totEl.textContent = `৳ ${totalBib.toLocaleString()}`;
+  if (perEl) perEl.textContent = `৳ ${perPerson.toLocaleString()}`;
+
+  const sel = document.getElementById('bibidh-dep-member-select');
+  if (sel) {
+    const prev = sel.value;
+    sel.innerHTML = state.members.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+    if (prev && state.members.some(m => m.id === prev)) sel.value = prev;
+  }
+
+  const expList = document.getElementById('adm-bibidh-exp-list');
+  if (expList) {
+    expList.innerHTML = monthBibExp.length === 0
+      ? `<p class="text-slate-400 text-center py-2">এই মাসে কোনো বিবিধ খরচ নেই।</p>`
+      : monthBibExp.map((b, i) => `
+        <div class="flex items-center justify-between p-2.5 bg-slate-950 rounded-xl border border-slate-800">
+          <div><span class="text-slate-500 mr-1">${toBnNum(i + 1)}.</span><strong class="text-white">${b.desc}</strong> <span class="text-[10px] text-slate-400">(${b.date})</span></div>
+          <div class="flex items-center gap-2"><span class="font-bold tabular-nums text-rose-400">৳ ${b.amount}</span>
+          <button onclick="admDeleteBibidhExp('${b.id}')" class="text-slate-500 hover:text-rose-400 px-1">✕</button></div>
+        </div>`).join('');
+  }
+
+  const tbody = document.getElementById('adm-bibidh-tbody');
+  if (tbody) {
+    tbody.innerHTML = state.members.map((m, idx) => {
+      const paid = monthBibDep.filter(d => d.memberId === m.id).reduce((a, c) => a + c.amount, 0);
+      const due = Math.max(0, perPerson - paid);
+      const ratio = perPerson > 0 ? paid / perPerson : 1;
+      const dotCls = ratio >= 0.85 ? 'bg-emerald-400' : ratio >= 0.65 ? 'bg-amber-400' : 'bg-rose-500';
+      const pingCls = ratio >= 0.85 ? 'bg-emerald-400' : ratio >= 0.65 ? 'bg-amber-400' : 'bg-rose-500';
+      const dueTxt = due === 0
+        ? `<span class="text-emerald-400 font-semibold">পরিশোধ ✓</span>`
+        : `<span class="${ratio < 0.65 ? 'text-rose-400' : 'text-amber-300'} font-semibold tabular-nums">৳ ${due.toLocaleString()}</span>`;
+      return `<tr>
+        <td class="p-2.5 text-center font-bold text-slate-400">${toBnNum(idx + 1)}</td>
+        <td class="p-2.5"><div class="flex items-center gap-2">
+          <span class="relative flex h-2.5 w-2.5 shrink-0"><span class="status-dot-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${pingCls}"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 ${dotCls}"></span></span>
+          <span class="font-semibold text-white">${m.name}</span>
+        </div></td>
+        <td class="p-2.5 text-right text-emerald-400 font-semibold tabular-nums">৳ ${paid.toLocaleString()}</td>
+        <td class="p-2.5 text-right">${dueTxt}</td>
+      </tr>`;
+    }).join('');
+  }
+}
+
+function admDeleteBibidhExp(id) {
+  if (!confirm('এই বিবিধ খরচ মুছতে চান?')) return;
+  state.bibidhExpenses = state.bibidhExpenses.filter(b => b.id !== id);
+  saveState(); renderAll();
+  showToast('বিবিধ খরচ মুছে ফেলা হয়েছে');
 }
 
 function renderMasterMealRows() {
@@ -1203,6 +1374,19 @@ function admSetCustom(d, id, v) {
 }
 
 function renderAdminAllExpenses(stats) {
+  const bzTotalEl = document.getElementById('adm-audit-bz-total');
+  if (bzTotalEl) bzTotalEl.textContent = `মোট: ৳ ${stats.totalExpense.toLocaleString()}`;
+
+  const buyerBox = document.getElementById('adm-buyer-summary');
+  if (buyerBox) {
+    const byMember = {};
+    stats.monthExpenses.forEach(e => { byMember[e.memberId] = (byMember[e.memberId] || 0) + e.amount; });
+    buyerBox.innerHTML = Object.entries(byMember).map(([mid, amt]) => {
+      const mem = state.members.find(m => m.id === mid);
+      return `<span class="bg-slate-950 border border-slate-800 px-2.5 py-1 rounded-lg text-slate-300">${mem ? mem.name : 'অজানা'}: <strong class="text-emerald-400 tabular-nums">৳${amt.toLocaleString()}</strong></span>`;
+    }).join('');
+  }
+
   const container = document.getElementById('adm-all-expenses-list');
   if (stats.monthExpenses.length === 0) {
     container.innerHTML = `<p class="text-slate-400 text-center py-3">এই মাসে কোনো বাজার খরচ নেই।</p>`;
@@ -1235,8 +1419,8 @@ function admExportBackup() {
 }
 
 function admResetMonth() {
-  if (confirm('সতর্কতা: এটি সকল মিল, বাজার খরচ ও কিস্তি মুছে নতুন খাতা শুরু করবে। নিশ্চিত?')) {
-    state.meals = {}; state.expenses = []; state.deposits = []; state.notifications = [];
+  if (confirm('সতর্কতা: এটি সকল মিল, বাজার খরচ, বিবিধ ও কিস্তি মুছে নতুন খাতা শুরু করবে। নিশ্চিত?')) {
+    state.meals = {}; state.expenses = []; state.deposits = []; state.bibidhExpenses = []; state.bibidhDeposits = []; state.notifications = [];
     saveState(); renderAll();
     showToast('নতুন মাসের খাতা শুরু হয়েছে');
   }

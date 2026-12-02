@@ -12,14 +12,14 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
-          fontFamily: { sans: ['"Plus Jakarta Sans"', '"Noto Sans Bengali"', 'system-ui', 'sans-serif'] }
+          fontFamily: { sans: ['"Inter"', '"Anek Bangla"', 'system-ui', 'sans-serif'] }
         }
       }
     }
@@ -28,10 +28,10 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
   <style>
     body {
-      font-family: 'Plus Jakarta Sans', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+      font-family: 'Inter', 'Anek Bangla', system-ui, -apple-system, sans-serif;
       background-color: #080c14;
       color: #f1f5f9;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.015em;
       -webkit-tap-highlight-color: transparent;
     }
     .tabular-nums { font-variant-numeric: tabular-nums; }
@@ -508,18 +508,23 @@
 
         <div id="unified-admin-content" class="space-y-4 hidden">
 
-          <!-- Live Notifications Box for Mess Manager -->
-          <div id="adm-notif-card" class="card rounded-2xl p-4 space-y-2.5 border-amber-500/30">
-            <div class="flex items-center justify-between">
+          <!-- Live Notifications Box + Phone Alert Permission for Mess Manager -->
+          <div id="adm-notif-card" class="card rounded-2xl p-4 space-y-3 border-amber-500/30">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
                 <span class="relative flex h-2.5 w-2.5">
                   <span id="adm-notif-ping" class="status-dot-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
                   <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-400"></span>
                 </span>
-                <h3 class="text-sm font-bold text-white">মিল বন্ধের নোটিফিকেশন</h3>
+                <h3 class="text-sm font-bold text-white">ফোন ও অ্যাপ নোটিফিকেশন</h3>
                 <span id="adm-notif-badge" class="text-[10px] font-bold bg-rose-600 text-white px-1.5 py-0.5 rounded-full">0</span>
               </div>
-              <button onclick="markAllNotifsRead()" class="text-[11px] text-emerald-400 hover:text-emerald-300 font-medium">সব পড়া হয়েছে</button>
+              <div class="flex items-center gap-2">
+                <button id="btn-enable-phone-notif" onclick="requestPhoneNotificationAccess()" class="bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg transition active:scale-95">
+                  ফোনে অ্যালার্ট চালু করুন
+                </button>
+                <button onclick="markAllNotifsRead()" class="text-[11px] text-emerald-400 hover:text-emerald-300 font-medium">সব পড়া</button>
+              </div>
             </div>
             <div id="adm-notif-list" class="space-y-1.5 max-h-48 overflow-y-auto text-xs"></div>
           </div>
@@ -542,12 +547,13 @@
             </div>
           </div>
 
-          <!-- Manager Sub-Navigation Pills for Clean & Easy Workflow -->
+          <!-- Manager Sub-Navigation Pills -->
           <div class="flex gap-1.5 overflow-x-auto pb-1 text-xs font-semibold">
-            <button onclick="switchAdminSubTab('ledger')" id="adm-sub-btn-ledger" class="px-3 py-2 rounded-xl bg-emerald-600 text-white whitespace-nowrap transition">১. সদস্য হিসাব ও বাতি</button>
+            <button onclick="switchAdminSubTab('ledger')" id="adm-sub-btn-ledger" class="px-3 py-2 rounded-xl bg-emerald-600 text-white whitespace-nowrap transition">১. হিসাব ও বাতি</button>
             <button onclick="switchAdminSubTab('deposit')" id="adm-sub-btn-deposit" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 whitespace-nowrap transition">২. কিস্তি জমা</button>
-            <button onclick="switchAdminSubTab('khata')" id="adm-sub-btn-khata" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 whitespace-nowrap transition">৩. সবার হাজিরা খাতা</button>
-            <button onclick="switchAdminSubTab('audit')" id="adm-sub-btn-audit" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 whitespace-nowrap transition">৪. বাজার ও সেটিংস</button>
+            <button onclick="switchAdminSubTab('khata')" id="adm-sub-btn-khata" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 whitespace-nowrap transition">৩. হাজিরা খাতা</button>
+            <button onclick="switchAdminSubTab('bibidh')" id="adm-sub-btn-bibidh" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 whitespace-nowrap transition">৪. বিবিধ (÷৭)</button>
+            <button onclick="switchAdminSubTab('audit')" id="adm-sub-btn-audit" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 whitespace-nowrap transition">৫. বাজার ও সেটিংস</button>
           </div>
 
           <!-- SUB-TAB 1: SERIAL LEDGER WITH TRAFFIC LIGHTS -->
@@ -566,8 +572,10 @@
                     <th class="p-2.5 text-center w-8">নং</th>
                     <th class="p-2.5">সদস্য ও স্ট্যাটাস</th>
                     <th class="p-2.5 text-right">জমা</th>
-                    <th class="p-2.5 text-right">দিতে হবে</th>
+                    <th class="p-2.5 text-right">বাকি (৪০০০)</th>
                     <th class="p-2.5 text-center">মিল</th>
+                    <th class="p-2.5 text-right">মিল খরচ</th>
+                    <th class="p-2.5 text-right">ব্যালেন্স</th>
                   </tr>
                 </thead>
                 <tbody id="adm-summary-tbody" class="divide-y divide-slate-800/70"></tbody>
@@ -608,10 +616,76 @@
             </div>
           </div>
 
-          <!-- SUB-TAB 4: AUDIT & SETTINGS -->
+          <!-- SUB-TAB 4: BIBIDH / MISCELLANEOUS (মোট ÷ ৭ + বাতি সিস্টেম) -->
+          <div id="adm-sub-bibidh" class="space-y-4 hidden">
+            <div class="card rounded-2xl p-4 sm:p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-bold text-white">বিবিধ হিসাব (৭ জনে বিভক্ত)</h3>
+                  <p class="text-[11px] text-slate-400">বাসা ভাড়া, গ্যাস, কারেন্ট, বুয়া, ওয়াইফাই ও অন্যান্য খরচ ৭ দিয়ে ভাগ হবে</p>
+                </div>
+                <span class="text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-lg">÷ ৭ জন</span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 text-center">
+                <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                  <p class="text-[11px] text-slate-400">মোট বিবিধ খরচ</p>
+                  <p id="bibidh-total-exp" class="text-lg font-bold tabular-nums text-rose-400 mt-0.5">৳ ০</p>
+                </div>
+                <div class="bg-slate-950 p-3 rounded-xl border border-emerald-500/30">
+                  <p class="text-[11px] text-slate-400">জনপ্রতি বিবিধ (÷৭)</p>
+                  <p id="bibidh-per-person" class="text-lg font-bold tabular-nums text-emerald-400 mt-0.5">৳ ০</p>
+                </div>
+              </div>
+
+              <!-- Add Bibidh Expense Form -->
+              <form id="adm-bibidh-exp-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-1">
+                <input type="date" id="bibidh-exp-date" required class="sm:col-span-3 bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs">
+                <input type="text" id="bibidh-exp-desc" placeholder="বিবরণ (যেমন: গ্যাস, বুয়া, কারেন্ট)" required class="sm:col-span-5 bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs">
+                <input type="number" id="bibidh-exp-amount" min="1" placeholder="টাকা ৳" required class="sm:col-span-2 bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs">
+                <button type="submit" class="sm:col-span-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2 rounded-xl text-xs transition">+ যোগ</button>
+              </form>
+
+              <div id="adm-bibidh-exp-list" class="space-y-1.5 text-xs"></div>
+            </div>
+
+            <!-- Bibidh Deposit & Serial Light Ledger -->
+            <div class="card rounded-2xl p-4 sm:p-5 space-y-3">
+              <h3 class="text-sm font-bold text-white">বিবিধ টাকা জমা ও সিরিয়াল বাতি</h3>
+              <form id="adm-bibidh-dep-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                <input type="date" id="bibidh-dep-date" required class="sm:col-span-3 bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs">
+                <select id="bibidh-dep-member-select" required class="sm:col-span-5 bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs"></select>
+                <input type="number" id="bibidh-dep-amount" min="1" placeholder="জমা টাকা ৳" required class="sm:col-span-2 bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs">
+                <button type="submit" class="sm:col-span-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2 rounded-xl text-xs transition">জমা দিন</button>
+              </form>
+
+              <div class="overflow-x-auto rounded-xl border border-slate-800">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-950 text-slate-400 text-[11px] border-b border-slate-800">
+                    <tr>
+                      <th class="p-2.5 text-center w-8">নং</th>
+                      <th class="p-2.5">সদস্য ও বাতি</th>
+                      <th class="p-2.5 text-right">বিবিধ জমা</th>
+                      <th class="p-2.5 text-right">বাকি (÷৭)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="adm-bibidh-tbody" class="divide-y divide-slate-800/70"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-TAB 5: UPGRADED BAZAAR AUDIT & SETTINGS -->
           <div id="adm-sub-audit" class="space-y-4 hidden">
             <div class="card rounded-2xl p-4 sm:p-5 space-y-3">
-              <h3 class="text-sm font-bold text-white">মেসের সকল বাজার খরচ</h3>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-bold text-white">মেস বাজার অডিট ও সারাংশ</h3>
+                  <p class="text-[11px] text-slate-400">কে কত টাকার বাজার করেছে ও বিস্তারিত তালিকা</p>
+                </div>
+                <span id="adm-audit-bz-total" class="text-xs font-bold text-rose-400 tabular-nums bg-slate-950 border border-slate-800 px-2.5 py-1 rounded-lg">মোট: ৳ ০</span>
+              </div>
+              <div id="adm-buyer-summary" class="flex flex-wrap gap-2 text-[11px]"></div>
               <div id="adm-all-expenses-list" class="space-y-2 text-xs"></div>
             </div>
 
