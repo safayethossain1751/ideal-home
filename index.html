@@ -455,21 +455,23 @@
             </div>
 
             <!-- Pastel Peach: Today Lunch Toggle -->
-            <button id="today-lunch-btn" onclick="toggleTodayLunch()" class="pastel-peach rounded-3xl p-3.5 text-left space-y-2 transition active:scale-[0.98]">
+            <button id="today-lunch-btn" onclick="toggleTodayLunch()" class="pastel-peach rounded-3xl p-3.5 text-left space-y-1.5 transition active:scale-[0.98]">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold text-slate-800">আজ দুপুর</span>
                 <span id="today-lunch-pill" class="w-9 h-5 rounded-full flex items-center px-0.5 transition"><span class="w-4 h-4 rounded-full bg-white shadow transition-transform"></span></span>
               </div>
               <p id="today-lunch-sub" class="text-sm font-extrabold">চালু (১)</p>
+              <p id="today-lunch-cutoff-hint" class="text-[10px] text-slate-600 font-medium">শেষ সময়: সকাল ৮:০০</p>
             </button>
 
             <!-- Pastel Pink: Today Dinner Toggle -->
-            <button id="today-dinner-btn" onclick="toggleTodayDinner()" class="pastel-pink rounded-3xl p-3.5 text-left space-y-2 transition active:scale-[0.98]">
+            <button id="today-dinner-btn" onclick="toggleTodayDinner()" class="pastel-pink rounded-3xl p-3.5 text-left space-y-1.5 transition active:scale-[0.98]">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold text-slate-800">আজ রাত</span>
                 <span id="today-dinner-pill" class="w-9 h-5 rounded-full flex items-center px-0.5 transition"><span class="w-4 h-4 rounded-full bg-white shadow transition-transform"></span></span>
               </div>
               <p id="today-dinner-sub" class="text-sm font-extrabold">চালু (১)</p>
+              <p id="today-dinner-cutoff-hint" class="text-[10px] text-slate-600 font-medium">শেষ সময়: সন্ধ্যা ৬:০০</p>
             </button>
           </div>
         </div>
@@ -532,7 +534,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-base font-extrabold text-slate-900">মাসিক মিল হাজিরা খাতা</h2>
-              <p class="text-[11px] text-slate-500">প্রতিটি বাটনে ট্যাপ করলে: পূর্ণ (১) → হাফ (০.৫) → বন্ধ (০) পরিবর্তন হবে</p>
+              <p id="khata-cutoff-banner" class="text-[11px] text-amber-700 font-semibold">দুপুর বন্ধের শেষ সময়: সকাল ৮:০০ • রাত: সন্ধ্যা ৬:০০ • একবার বন্ধ করলে শুধু ম্যানেজার চালু করতে পারবেন</p>
             </div>
             <input type="month" id="khata-month-picker" onchange="onGlobalMonthChange(this.value)" class="inp-clean rounded-xl px-3 py-1.5 text-xs font-semibold">
           </div>
@@ -902,31 +904,52 @@
           </div>
 
           <!-- ==================================================== -->
-          <!-- SUB-TAB 3: MEAL BOX (MASTER KHATA + MATRIX) -->
+          <!-- SUB-TAB 3: MEAL BOX (MASTER KHATA + CUTOFF TIME + MATRIX) -->
           <!-- ==================================================== -->
-          <div id="adm-sub-khata" class="card rounded-3xl p-4 sm:p-5 space-y-3.5 hidden">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+          <div id="adm-sub-khata" class="space-y-4 hidden">
+            <!-- Manager Meal Cutoff Time Control -->
+            <div class="card rounded-3xl p-4 sm:p-5 space-y-3">
               <div>
-                <h3 class="text-sm font-extrabold text-slate-900">মিল বক্স — সবার হাজিরা খাতা (পূর্ণ / হাফ / বন্ধ)</h3>
-                <p class="text-[11px] text-slate-500">ট্যাপ করে ১ → ০.৫ → ০ পরিবর্তন করুন</p>
+                <h3 class="text-sm font-extrabold text-slate-900">মিল বন্ধ করার শেষ সময় (ম্যানেজার কন্ট্রোল)</h3>
+                <p class="text-[11px] text-slate-500">নির্ধারিত সময়ের পর সদস্যরা আর আজকের মিল বন্ধ করতে পারবে না — মিল অটোমেটিক চালু থাকবে</p>
               </div>
-              <input type="date" id="adm-meal-date-picker" class="inp-clean rounded-xl px-3 py-1.5 text-xs font-semibold">
+              <form id="adm-cutoff-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                <div class="sm:col-span-4">
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">দুপুরের মিলের শেষ সময়:</label>
+                  <input type="time" id="adm-lunch-cutoff" value="08:00" required class="inp-clean w-full rounded-xl px-3 py-2 text-xs font-bold">
+                </div>
+                <div class="sm:col-span-4">
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">রাতের মিলের শেষ সময়:</label>
+                  <input type="time" id="adm-dinner-cutoff" value="18:00" required class="inp-clean w-full rounded-xl px-3 py-2 text-xs font-bold">
+                </div>
+                <button type="submit" class="sm:col-span-4 bg-[#0b2538] hover:bg-[#103952] text-emerald-300 font-extrabold py-2.5 px-4 rounded-xl text-xs transition shadow">সময় সেভ করুন</button>
+              </form>
             </div>
 
-            <div class="flex flex-wrap items-center gap-1.5 card-soft rounded-2xl p-2.5 text-[11px]">
-              <span class="text-slate-600 font-semibold mr-1">এই তারিখে সবার:</span>
-              <button type="button" onclick="admBulkSetMeals('day', 1)" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2.5 py-1 rounded-lg font-bold transition">দুপুর চালু (১)</button>
-              <button type="button" onclick="admBulkSetMeals('day', 0)" class="bg-rose-100 hover:bg-rose-200 text-rose-700 px-2.5 py-1 rounded-lg font-bold transition">দুপুর বন্ধ (০)</button>
-              <button type="button" onclick="admBulkSetMeals('night', 1)" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2.5 py-1 rounded-lg font-bold transition">রাত চালু (১)</button>
-              <button type="button" onclick="admBulkSetMeals('night', 0)" class="bg-rose-100 hover:bg-rose-200 text-rose-700 px-2.5 py-1 rounded-lg font-bold transition">রাত বন্ধ (০)</button>
-            </div>
+            <div class="card rounded-3xl p-4 sm:p-5 space-y-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900">মিল বক্স — সবার হাজিরা খাতা (ম্যানেজার পাওয়ার)</h3>
+                  <p class="text-[11px] text-slate-500">ম্যানেজার যেকোনো সময় বন্ধ মিল চালু (১), হাফ (০.৫) বা বন্ধ (০) করতে পারবেন</p>
+                </div>
+                <input type="date" id="adm-meal-date-picker" class="inp-clean rounded-xl px-3 py-1.5 text-xs font-semibold">
+              </div>
 
-            <div id="adm-meal-member-rows" class="space-y-2"></div>
+              <div class="flex flex-wrap items-center gap-1.5 card-soft rounded-2xl p-2.5 text-[11px]">
+                <span class="text-slate-600 font-semibold mr-1">এই তারিখে সবার:</span>
+                <button type="button" onclick="admBulkSetMeals('day', 1)" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2.5 py-1 rounded-lg font-bold transition">দুপুর চালু (১)</button>
+                <button type="button" onclick="admBulkSetMeals('day', 0)" class="bg-rose-100 hover:bg-rose-200 text-rose-700 px-2.5 py-1 rounded-lg font-bold transition">দুপুর বন্ধ (০)</button>
+                <button type="button" onclick="admBulkSetMeals('night', 1)" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2.5 py-1 rounded-lg font-bold transition">রাত চালু (১)</button>
+                <button type="button" onclick="admBulkSetMeals('night', 0)" class="bg-rose-100 hover:bg-rose-200 text-rose-700 px-2.5 py-1 rounded-lg font-bold transition">রাত বন্ধ (০)</button>
+              </div>
 
-            <div class="pt-2">
-              <p class="text-xs font-bold text-slate-700 mb-2">পুরো মাসের ছক (যেকোনো ঘরে ট্যাপ করলে তারিখ সিলেক্ট হবে):</p>
-              <div class="overflow-x-auto rounded-2xl border border-slate-200">
-                <table id="adm-khata-matrix" class="text-[11px] text-center border-collapse bg-white"></table>
+              <div id="adm-meal-member-rows" class="space-y-2"></div>
+
+              <div class="pt-2">
+                <p class="text-xs font-bold text-slate-700 mb-2">পুরো মাসের ছক (যেকোনো ঘরে ট্যাপ করলে তারিখ সিলেক্ট হবে):</p>
+                <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                  <table id="adm-khata-matrix" class="text-[11px] text-center border-collapse bg-white"></table>
+                </div>
               </div>
             </div>
           </div>

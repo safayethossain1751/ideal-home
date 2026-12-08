@@ -70,7 +70,9 @@ let state = {
   adminCode: '1751',
   settings: {
     monthlyFee: DEFAULT_MONTHLY_FEE,
-    bibidhDivisor: DEFAULT_BIBIDH_DIVISOR
+    bibidhDivisor: DEFAULT_BIBIDH_DIVISOR,
+    lunchCutoff: '08:00',
+    dinnerCutoff: '18:00'
   },
   selectedDate: getTodayStr(),
   selectedMonth: getTodayStr().slice(0, 7)
@@ -92,6 +94,46 @@ function getMemberMonthlyFee(member) {
 function getBibidhDivisor() {
   const v = parseInt(state.settings?.bibidhDivisor, 10);
   return v >= 1 ? v : DEFAULT_BIBIDH_DIVISOR;
+}
+
+function getLunchCutoff() {
+  return /^\d{2}:\d{2}$/.test(state.settings?.lunchCutoff || '') ? state.settings.lunchCutoff : '08:00';
+}
+
+function getDinnerCutoff() {
+  return /^\d{2}:\d{2}$/.test(state.settings?.dinnerCutoff || '') ? state.settings.dinnerCutoff : '18:00';
+}
+
+function getNowHHMM() {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+function formatCutoffBn(hhmm) {
+  if (!hhmm || !hhmm.includes(':')) return hhmm || '';
+  const [hStr, mStr] = hhmm.split(':');
+  const h = parseInt(hStr, 10);
+  const period = h < 5 ? 'রাত' : h < 12 ? 'সকাল' : h < 16 ? 'দুপুর' : h < 18 ? 'বিকাল' : h < 20 ? 'সন্ধ্যা' : 'রাত';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${period} ${toBnNum(h12)}:${toBnNum(mStr)}`;
+}
+
+function isPastCutoffForDate(date, slot) {
+  const today = getTodayStr();
+  if (date < today) {
+    return { blocked: true, reason: 'আগের তারিখের মিল পরিবর্তন করা যাবে না (শুধু ম্যানেজার পারবেন)' };
+  }
+  if (date === today) {
+    const cutoff = slot === 'day' ? getLunchCutoff() : getDinnerCutoff();
+    if (getNowHHMM() >= cutoff) {
+      const slotLabel = slot === 'day' ? 'দুপুরের' : 'রাতের';
+      return {
+        blocked: true,
+        reason: `${formatCutoffBn(cutoff)}-এর পরে আজকের ${slotLabel} মিল বন্ধ করা যাবে না! (অটোমেটিক চালু থাকবে)`
+      };
+    }
+  }
+  return { blocked: false, reason: '' };
 }
 
 let currentLoggedInUser = null;
@@ -220,7 +262,9 @@ function setupFirebaseListener() {
     if (data.settings && typeof data.settings === 'object') {
       state.settings = {
         monthlyFee: parseInt(data.settings.monthlyFee, 10) || DEFAULT_MONTHLY_FEE,
-        bibidhDivisor: parseInt(data.settings.bibidhDivisor, 10) || DEFAULT_BIBIDH_DIVISOR
+        bibidhDivisor: parseInt(data.settings.bibidhDivisor, 10) || DEFAULT_BIBIDH_DIVISOR,
+        lunchCutoff: /^\d{2}:\d{2}$/.test(data.settings.lunchCutoff || '') ? data.settings.lunchCutoff : '08:00',
+        dinnerCutoff: /^\d{2}:\d{2}$/.test(data.settings.dinnerCutoff || '') ? data.settings.dinnerCutoff : '18:00'
       };
     }
 
@@ -894,10 +938,22 @@ function setupEventListeners() {
     const fee = parseInt(document.getElementById('cfg-monthly-fee').value, 10) || DEFAULT_MONTHLY_FEE;
     const div = parseInt(document.getElementById('cfg-bibidh-div').value, 10) || DEFAULT_BIBIDH_DIVISOR;
     if (fee < 500 || div < 1) return showToast('সঠিক মান দিন', 'error');
-    state.settings = { monthlyFee: fee, bibidhDivisor: div };
+    state.settings = { ...state.settings, monthlyFee: fee, bibidhDivisor: div };
     saveState();
     renderAll();
     showToast('সিস্টেম সেটিংস সেভ হয়েছে ✓');
+  });
+
+  // Manager Meal Cutoff Time Form
+  document.getElementById('adm-cutoff-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!isAdminUnlockedInSession) return showToast('অ্যাডমিন অ্যাক্সেস প্রয়োজন', 'error');
+    const lc = document.getElementById('adm-lunch-cutoff')?.value || '08:00';
+    const dc = document.getElementById('adm-dinner-cutoff')?.value || '18:00';
+    state.settings = { ...state.settings, lunchCutoff: lc, dinnerCutoff: dc };
+    saveState();
+    renderAll();
+    showToast(`মিল বন্ধের সময় আপডেট: দুপুর ${formatCutoffBn(lc)}, রাত ${formatCutoffBn(dc)} ✓`);
   });
 
   document.getElementById('adm-change-code-form').addEventListener('submit', (e) => {
@@ -1336,6 +1392,18 @@ function renderPersonalDashboard(stats) {
 
   applySwitchBtn('today-lunch-btn', 'today-lunch-sub', 'today-lunch-pill', todayMeal.day > 0, todayMeal.day === 0.5 ? 'হাফ (০.৫)' : 'চালু (১)', 'বন্ধ (০)');
   applySwitchBtn('today-dinner-btn', 'today-dinner-sub', 'today-dinner-pill', todayMeal.night > 0, todayMeal.night === 0.5 ? 'হাফ (০.৫)' : 'চালু (১)', 'বন্ধ (০)');
+  const lunchHint = document.getElementById('today-lunch-cutoff-hint');
+  const dinnerHint = document.getElementById('today-dinner-cutoff-hint');
+  if (lunchHint) {
+    if (todayMeal.day === 0) lunchHint.textContent = '🔒 বন্ধ (ম্যানেজার চালু করবেন)';
+    else if (isPastCutoffForDate(today, 'day').blocked) lunchHint.textContent = `🔒 ${formatCutoffBn(getLunchCutoff())} পার হয়েছে (চালু থাকবে)`;
+    else lunchHint.textContent = `শেষ সময়: ${formatCutoffBn(getLunchCutoff())}`;
+  }
+  if (dinnerHint) {
+    if (todayMeal.night === 0) dinnerHint.textContent = '🔒 বন্ধ (ম্যানেজার চালু করবেন)';
+    else if (isPastCutoffForDate(today, 'night').blocked) dinnerHint.textContent = `🔒 ${formatCutoffBn(getDinnerCutoff())} পার হয়েছে (চালু থাকবে)`;
+    else dinnerHint.textContent = `শেষ সময়: ${formatCutoffBn(getDinnerCutoff())}`;
+  }
   const tg = document.getElementById('today-guest-count');
   if (tg) tg.textContent = todayMeal.custom;
 }
@@ -1366,19 +1434,35 @@ function applySwitchBtn(btnId, subId, pillId, isOn, onTxt, offTxt) {
 function toggleTodayLunch() {
   const today = getTodayStr();
   const meal = getOrInitMealEntry(today, currentLoggedInUser.id);
-  meal.day = parseMealVal(meal.day) > 0 ? 0 : 1;
-  if (meal.day === 0) pushManagerNotification(`${currentLoggedInUser.name} আজ (${today}) দুপুরের মিল বন্ধ করেছেন`);
+  const curr = parseMealVal(meal.day);
+  if (curr === 0) {
+    return showToast('একবার মিল বন্ধ করলে আপনি নিজে চালু করতে পারবেন না — ম্যানেজারকে জানান', 'warn');
+  }
+  const check = isPastCutoffForDate(today, 'day');
+  if (check.blocked) {
+    return showToast(check.reason, 'error');
+  }
+  meal.day = 0;
+  pushManagerNotification(`${currentLoggedInUser.name} আজ (${today}) দুপুরের মিল বন্ধ করেছেন`);
   saveState(); renderAll();
-  showToast(meal.day ? 'আজ দুপুরের মিল চালু হয়েছে' : 'আজ দুপুরের মিল বন্ধ (ম্যানেজারকে জানানো হয়েছে)');
+  showToast('আজ দুপুরের মিল বন্ধ (ম্যানেজারকে জানানো হয়েছে)');
 }
 
 function toggleTodayDinner() {
   const today = getTodayStr();
   const meal = getOrInitMealEntry(today, currentLoggedInUser.id);
-  meal.night = parseMealVal(meal.night) > 0 ? 0 : 1;
-  if (meal.night === 0) pushManagerNotification(`${currentLoggedInUser.name} আজ (${today}) রাতের মিল বন্ধ করেছেন`);
+  const curr = parseMealVal(meal.night);
+  if (curr === 0) {
+    return showToast('একবার মিল বন্ধ করলে আপনি নিজে চালু করতে পারবেন না — ম্যানেজারকে জানান', 'warn');
+  }
+  const check = isPastCutoffForDate(today, 'night');
+  if (check.blocked) {
+    return showToast(check.reason, 'error');
+  }
+  meal.night = 0;
+  pushManagerNotification(`${currentLoggedInUser.name} আজ (${today}) রাতের মিল বন্ধ করেছেন`);
   saveState(); renderAll();
-  showToast(meal.night ? 'আজ রাতের মিল চালু হয়েছে' : 'আজ রাতের মিল বন্ধ (ম্যানেজারকে জানানো হয়েছে)');
+  showToast('আজ রাতের মিল বন্ধ (ম্যানেজারকে জানানো হয়েছে)');
 }
 
 function stepTodayCustom(delta) {
@@ -1390,6 +1474,9 @@ function stepTodayCustom(delta) {
 
 // 1-Click Date Range Meal Off/On
 function applyMealRange(targetVal) {
+  if (targetVal === 1 && !isAdminUnlockedInSession) {
+    return showToast('একবার মিল বন্ধ করলে শুধু ম্যানেজারই পুনরায় চালু করতে পারবেন', 'warn');
+  }
   const from = document.getElementById('range-off-from')?.value;
   const to = document.getElementById('range-off-to')?.value;
   const slot = document.getElementById('range-off-slot')?.value || 'both';
@@ -1495,11 +1582,24 @@ function renderMonthlyHajiraKhata() {
   document.getElementById('khata-sum-night').textContent = fmtMeal(sumNight);
   document.getElementById('khata-sum-off').textContent = fmtMeal(sumOff);
   document.getElementById('khata-tbody').innerHTML = rowsHtml;
+
+  const kb = document.getElementById('khata-cutoff-banner');
+  if (kb) {
+    kb.textContent = `দুপুর বন্ধের শেষ সময়: ${formatCutoffBn(getLunchCutoff())} • রাত: ${formatCutoffBn(getDinnerCutoff())} • একবার বন্ধ করলে শুধু ম্যানেজার চালু করতে পারবেন`;
+  }
 }
 
 function toggleKhataMeal(date, slot) {
   const meal = getOrInitMealEntry(date, currentLoggedInUser.id);
-  const next = cycleMealValue(meal[slot]);
+  const curr = parseMealVal(meal[slot]);
+  if (curr === 0) {
+    return showToast('মিল বন্ধ আছে — চালু করতে চাইলে ম্যানেজারকে জানান', 'warn');
+  }
+  const check = isPastCutoffForDate(date, slot);
+  if (check.blocked) {
+    return showToast(check.reason, 'error');
+  }
+  const next = curr === 1 ? 0.5 : 0;
   meal[slot] = next;
   const slotLabel = slot === 'day' ? 'দুপুরের' : 'রাতের';
   if (next === 0) {
@@ -1753,8 +1853,12 @@ function renderAdminSection(stats) {
 
   const cfgFee = document.getElementById('cfg-monthly-fee');
   const cfgDiv = document.getElementById('cfg-bibidh-div');
+  const lcInp = document.getElementById('adm-lunch-cutoff');
+  const dcInp = document.getElementById('adm-dinner-cutoff');
   if (cfgFee && document.activeElement !== cfgFee) cfgFee.value = fee;
   if (cfgDiv && document.activeElement !== cfgDiv) cfgDiv.value = div;
+  if (lcInp && document.activeElement !== lcInp) lcInp.value = getLunchCutoff();
+  if (dcInp && document.activeElement !== dcInp) dcInp.value = getDinnerCutoff();
 
   // Member Selects across Admin Tabs
   const memberOptionsHtml = state.members.map(m =>
@@ -2142,8 +2246,8 @@ function renderMasterMealRows() {
     return `<div class="flex flex-wrap items-center justify-between p-2.5 card-soft rounded-2xl gap-2">
       <div><span class="text-[11px] text-slate-400 mr-1">${toBnNum(idx + 1)}.</span><span class="text-xs font-bold text-slate-900">${escapeHtml(m.name)}</span><span class="text-[10px] text-emerald-700 font-bold ml-1.5 tabular-nums">(${fmtMeal(total)})</span></div>
       <div class="flex items-center gap-1.5">
-        <button onclick="admToggleDay('${date}','${escapeHtml(m.id)}')" class="px-2.5 py-1 text-xs rounded-lg font-bold border transition ${dCls}">দুপুর: ${fmtMeal(meal.day)}</button>
-        <button onclick="admToggleNight('${date}','${escapeHtml(m.id)}')" class="px-2.5 py-1 text-xs rounded-lg font-bold border transition ${nCls}">রাত: ${fmtMeal(meal.night)}</button>
+        <button onclick="admToggleDay('${date}','${escapeHtml(m.id)}')" class="px-2.5 py-1 text-xs rounded-lg font-bold border transition ${dCls}">দুপুর: ${meal.day === 0 ? 'বন্ধ (চালু করুন)' : fmtMeal(meal.day)}</button>
+        <button onclick="admToggleNight('${date}','${escapeHtml(m.id)}')" class="px-2.5 py-1 text-xs rounded-lg font-bold border transition ${nCls}">রাত: ${meal.night === 0 ? 'বন্ধ (চালু করুন)' : fmtMeal(meal.night)}</button>
         <input type="number" min="0" max="20" value="${meal.custom}" onchange="admSetCustom('${date}','${escapeHtml(m.id)}',this.value)" class="w-11 inp-clean text-center text-xs rounded-lg py-1">
       </div></div>`;
   }).join('');
