@@ -187,13 +187,13 @@ function updateSyncDot(status) {
   const dot = document.getElementById('header-sync-dot');
   if (!dot) return;
   if (status === 'live') {
-    dot.className = 'absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#050a0f]';
+    dot.className = 'absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-[#f2f5f3]';
     dot.title = 'Firebase Connected (Live)';
   } else if (status === 'offline') {
-    dot.className = 'absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 border-2 border-[#050a0f]';
+    dot.className = 'absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 border-2 border-[#f2f5f3]';
     dot.title = 'Offline / Local Mode';
   } else {
-    dot.className = 'absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-[#050a0f]';
+    dot.className = 'absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-[#f2f5f3]';
     dot.title = 'Connecting...';
   }
 }
@@ -475,7 +475,7 @@ function updateHeaderAndProfile() {
   if (!currentLoggedInUser) return;
   document.getElementById('topUserName').textContent = currentLoggedInUser.name;
   document.getElementById('topUserRole').textContent = currentLoggedInUser.isAdmin ? 'ম্যানেজার' : 'সদস্য';
-  document.getElementById('topUserRole').className = currentLoggedInUser.isAdmin ? 'text-[10px] text-amber-400 font-semibold leading-tight' : 'text-[10px] text-emerald-400 leading-tight';
+  document.getElementById('topUserRole').className = currentLoggedInUser.isAdmin ? 'text-[10px] text-amber-700 font-bold leading-tight' : 'text-[10px] text-emerald-700 font-semibold leading-tight';
   document.getElementById('headerSubtitle').textContent = currentLoggedInUser.isAdmin ? 'ম্যানেজার মোড' : 'ব্যক্তিগত খাতা';
 
   const avatarEl = document.getElementById('topUserAvatar');
@@ -515,15 +515,15 @@ function renderProfileMemberDirectory() {
   dir.innerHTML = state.members.map((m, idx) => `
     <div class="card-soft rounded-xl p-2.5 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
-        <div class="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-emerald-300 shrink-0 overflow-hidden">
+        <div class="w-8 h-8 rounded-full bg-[#0f3d2e] text-[#d4f86b] flex items-center justify-center font-bold shrink-0 overflow-hidden">
           ${m.photo ? `<img src="${escapeHtml(m.photo)}" class="w-full h-full object-cover">` : escapeHtml(m.name.charAt(0))}
         </div>
         <div class="min-w-0">
-          <p class="font-semibold text-white truncate">${toBnNum(idx + 1)}. ${escapeHtml(m.name)}${m.isAdmin ? ' <span class="text-[10px] text-amber-300">★</span>' : ''}</p>
-          <p class="text-[10px] text-slate-400 tabular-nums">${escapeHtml(m.phone || 'নম্বর নেই')}</p>
+          <p class="font-bold text-slate-900 truncate">${toBnNum(idx + 1)}. ${escapeHtml(m.name)}${m.isAdmin ? ' <span class="text-[10px] text-amber-600">★</span>' : ''}</p>
+          <p class="text-[10px] text-slate-500 tabular-nums">${escapeHtml(m.phone || 'নম্বর নেই')}</p>
         </div>
       </div>
-      ${m.phone ? `<a href="tel:${escapeHtml(m.phone)}" class="text-[10px] bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-lg font-semibold shrink-0">কল</a>` : ''}
+      ${m.phone ? `<a href="tel:${escapeHtml(m.phone)}" class="text-[10px] bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-lg font-bold shrink-0">কল</a>` : ''}
     </div>
   `).join('');
 }
@@ -545,8 +545,8 @@ function switchAuthTab(type) {
   const lockedInfo = document.getElementById('reg-locked-member-info');
 
   if (type === 'register') {
-    regBtn.className = 'py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white transition shadow';
-    logBtn.className = 'py-2.5 rounded-xl text-slate-400 hover:text-white transition';
+    regBtn.className = 'py-2.5 rounded-xl bg-[#0f3d2e] text-white transition shadow-sm';
+    logBtn.className = 'py-2.5 rounded-xl text-slate-600 hover:text-slate-900 transition';
     logForm.classList.add('hidden');
     const existing = getDeviceRegisteredMember();
     if (existing) {
@@ -558,8 +558,8 @@ function switchAuthTab(type) {
       regForm.classList.remove('hidden');
     }
   } else {
-    logBtn.className = 'py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white transition shadow';
-    regBtn.className = 'py-2.5 rounded-xl text-slate-400 hover:text-white transition';
+    logBtn.className = 'py-2.5 rounded-xl bg-[#0f3d2e] text-white transition shadow-sm';
+    regBtn.className = 'py-2.5 rounded-xl text-slate-600 hover:text-slate-900 transition';
     logForm.classList.remove('hidden');
     regForm.classList.add('hidden');
     lockedBox?.classList.add('hidden');
@@ -926,15 +926,34 @@ function switchTab(tabName) {
 
 function switchAdminSubTab(sub) {
   currentAdminSubTab = sub;
-  ['overview', 'deposit', 'khata', 'audit', 'bibidh', 'settings'].forEach(s => {
+  const titles = {
+    overview: 'ম্যানেজার হোম',
+    khata: 'মিল বক্স ও হাজিরা',
+    deposit: 'কিস্তি জমা ও বাতি',
+    audit: 'বাজার ও বিবিধ',
+    settings: 'সদস্য ও সেটিংস'
+  };
+  ['overview', 'deposit', 'khata', 'audit', 'settings'].forEach(s => {
     document.getElementById(`adm-sub-${s}`)?.classList.toggle('hidden', s !== sub);
-    const btn = document.getElementById(`adm-sub-btn-${s}`);
-    if (btn) {
-      btn.className = s === sub
-        ? 'px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white whitespace-nowrap transition shadow'
-        : 'px-3.5 py-2 rounded-xl bg-slate-900/90 border border-slate-800 text-slate-300 whitespace-nowrap transition';
-    }
   });
+  const topbar = document.getElementById('adm-subscreen-topbar');
+  const titleEl = document.getElementById('adm-subscreen-title');
+  if (topbar) topbar.classList.toggle('hidden', sub === 'overview');
+  if (titleEl) titleEl.textContent = titles[sub] || '';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function switchAdminBazarBibidh(mode) {
+  const pBaz = document.getElementById('adm-bb-panel-bazar');
+  const pBib = document.getElementById('adm-bb-panel-bibidh');
+  const bBaz = document.getElementById('adm-bb-btn-bazar');
+  const bBib = document.getElementById('adm-bb-btn-bibidh');
+  if (pBaz) pBaz.classList.toggle('hidden', mode !== 'bazar');
+  if (pBib) pBib.classList.toggle('hidden', mode !== 'bibidh');
+  if (bBaz && bBib) {
+    bBaz.className = mode === 'bazar' ? 'py-2 rounded-xl bg-[#0f3d2e] text-[#d4f86b] transition' : 'py-2 rounded-xl text-slate-600 hover:text-slate-900 transition';
+    bBib.className = mode === 'bibidh' ? 'py-2 rounded-xl bg-[#0f3d2e] text-[#d4f86b] transition' : 'py-2 rounded-xl text-slate-600 hover:text-slate-900 transition';
+  }
 }
 
 function switchAdminChartMode(mode) {
@@ -943,8 +962,8 @@ function switchAdminChartMode(mode) {
     const btn = document.getElementById(`adm-chart-btn-${m}`);
     if (btn) {
       btn.className = m === mode
-        ? 'px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white transition'
-        : 'px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition';
+        ? 'px-2.5 py-1.5 rounded-lg bg-[#0f3d2e] text-white transition'
+        : 'px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
     }
   });
   renderAdminOverviewChart(calculateStats());
@@ -955,8 +974,8 @@ function switchBazaarFeedMode(mode) {
   const bMine = document.getElementById('bz-feed-btn-mine');
   const bAll = document.getElementById('bz-feed-btn-all');
   if (bMine && bAll) {
-    bMine.className = mode === 'mine' ? 'px-3 py-1 rounded-lg bg-emerald-600 text-white transition' : 'px-3 py-1 rounded-lg text-slate-400 hover:text-white transition';
-    bAll.className = mode === 'all' ? 'px-3 py-1 rounded-lg bg-emerald-600 text-white transition' : 'px-3 py-1 rounded-lg text-slate-400 hover:text-white transition';
+    bMine.className = mode === 'mine' ? 'px-3 py-1 rounded-lg bg-[#0f3d2e] text-white transition' : 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition';
+    bAll.className = mode === 'all' ? 'px-3 py-1 rounded-lg bg-[#0f3d2e] text-white transition' : 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition';
   }
   renderMyExpenses(calculateStats());
 }
@@ -1252,10 +1271,8 @@ function renderPersonalDashboard(stats) {
 
   const myBzEl = document.getElementById('dash-my-bazaar');
   const messBzEl = document.getElementById('dash-mess-bazaar');
-  const qMealsEl = document.getElementById('dash-quick-meals-sub');
-  if (myBzEl) myBzEl.textContent = `আমার বাজার: ৳ ${fmtMoney(myBazaarTotal)}`;
-  if (messBzEl) messBzEl.textContent = `বাজার: ৳ ${fmtMoney(stats.totalExpense)}`;
-  if (qMealsEl) qMealsEl.textContent = `নিছে: ${fmtMeal(s.meals)} • নেয় নাই: ${fmtMeal(s.missedMeals)}`;
+  if (myBzEl) myBzEl.textContent = `৳ ${fmtMoney(myBazaarTotal)}`;
+  if (messBzEl) messBzEl.textContent = `মেস বাজার: ৳ ${fmtMoney(stats.totalExpense)}`;
 
   document.getElementById('personalWelcomeTitle').textContent = currentLoggedInUser.name;
   document.getElementById('dash-month-badge').textContent = formatMonthBn(stats.ym);
@@ -1279,14 +1296,14 @@ function renderPersonalDashboard(stats) {
   const sig = getDepositSignal(s.deposit, fee);
   const pct = fee > 0 ? Math.min(100, Math.round((s.deposit / fee) * 100)) : 100;
 
-  document.getElementById('dash-deposit-signal-card').className = `${sig.cls} rounded-2xl p-4 space-y-3 transition-all`;
-  document.getElementById('dash-signal-dot').className = `relative inline-flex rounded-full h-4 w-4 ${sig.dot}`;
+  document.getElementById('dash-deposit-signal-card').className = `bg-white/10 border border-white/15 rounded-2xl p-3 space-y-2 transition-all`;
+  document.getElementById('dash-signal-dot').className = `relative inline-flex rounded-full h-3 w-3 ${sig.dot}`;
   document.getElementById('dash-signal-ping').className = `absolute inline-flex h-full w-full rounded-full opacity-75 ${sig.ping}`;
   document.getElementById('my-stat-due').textContent = sig.dueText;
 
   const badge = document.getElementById('dash-signal-badge');
   badge.textContent = sig.badgeText;
-  badge.className = `text-[11px] font-semibold px-2.5 py-1 rounded-lg border shrink-0 ${sig.badgeCls}`;
+  badge.className = `text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white/15 text-white shrink-0`;
 
   const bar = document.getElementById('dash-deposit-progress');
   bar.className = `h-full rounded-full transition-all duration-500 progress-shimmer ${sig.bar}`;
@@ -1311,17 +1328,19 @@ function applySwitchBtn(btnId, subId, pillId, isOn, onTxt, offTxt) {
   const knob = pill?.firstElementChild;
   if (!btn || !pill || !knob) return;
   if (isOn) {
-    btn.className = 'flex items-center justify-between p-3.5 rounded-2xl border bg-emerald-950/50 border-emerald-500/40 text-white transition active:scale-[0.98]';
-    pill.className = 'w-10 h-6 rounded-full flex items-center px-1 bg-emerald-500 transition';
-    knob.className = 'w-4 h-4 rounded-full bg-white shadow translate-x-4 transition-transform';
+    btn.className = btnId.includes('lunch')
+      ? 'pastel-peach rounded-3xl p-3.5 text-left space-y-2 transition active:scale-[0.98]'
+      : 'pastel-pink rounded-3xl p-3.5 text-left space-y-2 transition active:scale-[0.98]';
+    pill.className = 'w-9 h-5 rounded-full flex items-center px-0.5 bg-[#0f3d2e] transition';
+    knob.className = 'w-4 h-4 rounded-full bg-[#d4f86b] shadow translate-x-4 transition-transform';
     sub.textContent = onTxt;
-    sub.className = 'text-[11px] text-emerald-300';
+    sub.className = 'text-sm font-extrabold text-[#0f3d2e]';
   } else {
-    btn.className = 'flex items-center justify-between p-3.5 rounded-2xl border bg-slate-950 border-slate-800 text-slate-400 transition active:scale-[0.98]';
-    pill.className = 'w-10 h-6 rounded-full flex items-center px-1 bg-slate-700 transition';
-    knob.className = 'w-4 h-4 rounded-full bg-slate-300 shadow translate-x-0 transition-transform';
+    btn.className = 'bg-slate-100 border border-slate-200 rounded-3xl p-3.5 text-left space-y-2 transition active:scale-[0.98]';
+    pill.className = 'w-9 h-5 rounded-full flex items-center px-0.5 bg-slate-300 transition';
+    knob.className = 'w-4 h-4 rounded-full bg-white shadow translate-x-0 transition-transform';
     sub.textContent = offTxt;
-    sub.className = 'text-[11px] text-rose-400';
+    sub.className = 'text-sm font-extrabold text-rose-600';
   }
 }
 
@@ -1386,9 +1405,9 @@ function applyMealRange(targetVal) {
 
 // Monthly Hajira Khata
 function mealBtnStyle(val) {
-  if (val === 1) return { cls: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300', txt: '✓ পূর্ণ (১)' };
-  if (val === 0.5) return { cls: 'bg-amber-500/15 border-amber-500/40 text-amber-300', txt: '◐ হাফ (০.৫)' };
-  return { cls: 'bg-rose-500/10 border-rose-500/30 text-rose-400', txt: '✗ বন্ধ (০)' };
+  if (val === 1) return { cls: 'bg-emerald-50 border-emerald-300 text-emerald-800', txt: '✓ পূর্ণ (১)' };
+  if (val === 0.5) return { cls: 'bg-amber-50 border-amber-300 text-amber-800', txt: '◐ হাফ (০.৫)' };
+  return { cls: 'bg-rose-50 border-rose-200 text-rose-700', txt: '✗ বন্ধ (০)' };
 }
 
 function renderMonthlyHajiraKhata() {
@@ -1408,9 +1427,9 @@ function renderMonthlyHajiraKhata() {
     const isBeforeJoin = d < startDate && !state.meals[d]?.[currentLoggedInUser.id];
 
     if (isBeforeJoin) {
-      return `<tr class="opacity-40 bg-slate-950/30">
-        <td class="py-2 px-3 font-medium text-slate-500">${dayNum} <span class="text-[10px]">(${dayName})</span></td>
-        <td colspan="4" class="py-2 px-3 text-center text-[11px] text-slate-600">জয়েন করার আগে</td>
+      return `<tr class="opacity-40 bg-slate-50">
+        <td class="py-2 px-3 font-medium text-slate-400">${dayNum} <span class="text-[10px]">(${dayName})</span></td>
+        <td colspan="4" class="py-2 px-3 text-center text-[11px] text-slate-400">জয়েন করার আগে</td>
       </tr>`;
     }
 
@@ -1427,28 +1446,28 @@ function renderMonthlyHajiraKhata() {
     const dStyle = mealBtnStyle(meal.day);
     const nStyle = mealBtnStyle(meal.night);
 
-    const lunchBtn = `<button onclick="toggleKhataMeal('${d}','day')" class="px-2 py-1 rounded-lg text-[11px] font-semibold border transition active:scale-95 ${dStyle.cls}">${dStyle.txt}</button>`;
-    const dinnerBtn = `<button onclick="toggleKhataMeal('${d}','night')" class="px-2 py-1 rounded-lg text-[11px] font-semibold border transition active:scale-95 ${nStyle.cls}">${nStyle.txt}</button>`;
+    const lunchBtn = `<button onclick="toggleKhataMeal('${d}','day')" class="px-2 py-1 rounded-lg text-[11px] font-bold border transition active:scale-95 ${dStyle.cls}">${dStyle.txt}</button>`;
+    const dinnerBtn = `<button onclick="toggleKhataMeal('${d}','night')" class="px-2 py-1 rounded-lg text-[11px] font-bold border transition active:scale-95 ${nStyle.cls}">${nStyle.txt}</button>`;
 
-    const guestCtrl = `<div class="inline-flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg px-1 py-0.5">
-      <button onclick="stepKhataCustom('${d}',-1)" class="w-5 h-5 text-slate-400 hover:text-white">-</button>
-      <span class="w-4 text-center tabular-nums text-white">${meal.custom}</span>
-      <button onclick="stepKhataCustom('${d}',1)" class="w-5 h-5 text-slate-400 hover:text-white">+</button>
+    const guestCtrl = `<div class="inline-flex items-center gap-1 bg-[#f2f5f3] border border-slate-200 rounded-lg px-1 py-0.5">
+      <button onclick="stepKhataCustom('${d}',-1)" class="w-5 h-5 text-slate-600 hover:text-slate-900 font-bold">-</button>
+      <span class="w-4 text-center tabular-nums text-slate-900 font-bold">${meal.custom}</span>
+      <button onclick="stepKhataCustom('${d}',1)" class="w-5 h-5 text-slate-600 hover:text-slate-900 font-bold">+</button>
     </div>`;
 
-    return `<tr class="${isToday ? 'bg-emerald-950/35 border-l-2 border-l-emerald-500' : isFuture ? 'opacity-65' : ''}">
+    return `<tr class="${isToday ? 'bg-emerald-50/70 border-l-4 border-l-[#0f3d2e]' : isFuture ? 'opacity-65' : ''}">
       <td class="py-2 px-3">
         <div class="flex items-center gap-1.5">
-          <span class="font-semibold tabular-nums ${isToday ? 'text-emerald-300' : 'text-white'}">${dayNum}</span>
-          <span class="text-[11px] text-slate-400">${dayName}</span>
-          ${isToday ? '<span class="text-[9px] bg-emerald-600 text-white px-1.5 py-0.5 rounded">আজ</span>' : ''}
-          ${isFuture ? '<span class="text-[9px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded">আগামী</span>' : ''}
+          <span class="font-bold tabular-nums ${isToday ? 'text-[#0f3d2e]' : 'text-slate-900'}">${dayNum}</span>
+          <span class="text-[11px] text-slate-500">${dayName}</span>
+          ${isToday ? '<span class="text-[9px] bg-[#0f3d2e] text-[#d4f86b] font-bold px-1.5 py-0.5 rounded">আজ</span>' : ''}
+          ${isFuture ? '<span class="text-[9px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded">আগামী</span>' : ''}
         </div>
       </td>
       <td class="py-2 px-1.5 text-center">${lunchBtn}</td>
       <td class="py-2 px-1.5 text-center">${dinnerBtn}</td>
       <td class="py-2 px-1.5 text-center">${guestCtrl}</td>
-      <td class="py-2 px-3 text-right font-bold tabular-nums ${dayTotal === 0 ? 'text-rose-400' : 'text-emerald-400'}">${fmtMeal(dayTotal)}</td>
+      <td class="py-2 px-3 text-right font-extrabold tabular-nums ${dayTotal === 0 ? 'text-rose-600' : 'text-[#0f3d2e]'}">${fmtMeal(dayTotal)}</td>
     </tr>`;
   }).join('');
 
@@ -1495,12 +1514,12 @@ function addBazaarRow() {
   const row = document.createElement('div');
   row.className = 'bazaar-row grid grid-cols-12 gap-1.5 items-center';
   row.innerHTML = `
-    <div class="col-span-1 text-center text-xs font-bold text-slate-400 bz-idx">${toBnNum(idx)}</div>
-    <input type="text" placeholder="যেমন: চাল / মাছ" class="bz-name col-span-5 bg-slate-950/90 border border-slate-700/80 text-white rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:border-emerald-500">
-    <input type="text" placeholder="২ কেজি / ৮০৳" class="bz-rate col-span-3 bg-slate-950/90 border border-slate-700/80 text-slate-200 rounded-xl px-2 py-2 text-xs focus:outline-none focus:border-emerald-500">
+    <div class="col-span-1 text-center text-xs font-bold text-slate-500 bz-idx">${toBnNum(idx)}</div>
+    <input type="text" placeholder="যেমন: চাল / মাছ" class="bz-name col-span-5 inp-clean rounded-xl px-2.5 py-2 text-xs">
+    <input type="text" placeholder="২ কেজি / ৮০৳" class="bz-rate col-span-3 inp-clean rounded-xl px-2 py-2 text-xs">
     <div class="col-span-3 flex items-center gap-1">
-      <input type="number" min="0" placeholder="৳" oninput="updateBazaarLiveTotal()" class="bz-amt w-full bg-slate-950/90 border border-slate-700/80 text-white rounded-xl px-2 py-2 text-xs text-right tabular-nums focus:outline-none focus:border-emerald-500">
-      <button type="button" onclick="removeBazaarRow(this)" class="text-slate-500 hover:text-rose-400 text-xs px-1">✕</button>
+      <input type="number" min="0" placeholder="৳" oninput="updateBazaarLiveTotal()" class="bz-amt w-full inp-clean rounded-xl px-2 py-2 text-xs text-right tabular-nums">
+      <button type="button" onclick="removeBazaarRow(this)" class="text-slate-400 hover:text-rose-600 text-xs px-1">✕</button>
     </div>
   `;
   container.appendChild(row);
@@ -1539,10 +1558,10 @@ function updateBazaarLiveTotal() {
 function formatExpenseItemsHtml(e) {
   if (Array.isArray(e.items) && e.items.length > 0) {
     return `<div class="flex flex-wrap gap-1 mt-1">${e.items.map(it =>
-      `<span class="inline-flex items-center gap-1 bg-slate-900 border border-slate-800 px-2 py-0.5 rounded-lg text-[11px] text-slate-200">${escapeHtml(it.name)}${it.rate ? ` <span class="text-slate-400">(${escapeHtml(it.rate)})</span>` : ''} <strong class="text-rose-300 tabular-nums">৳${fmtMoney(it.amount)}</strong></span>`
+      `<span class="inline-flex items-center gap-1 bg-white border border-slate-200 px-2 py-0.5 rounded-lg text-[11px] text-slate-700">${escapeHtml(it.name)}${it.rate ? ` <span class="text-slate-400">(${escapeHtml(it.rate)})</span>` : ''} <strong class="text-rose-600 tabular-nums">৳${fmtMoney(it.amount)}</strong></span>`
     ).join('')}</div>`;
   }
-  return `<p class="font-semibold text-white text-xs sm:text-sm">${escapeHtml(e.desc)}</p>`;
+  return `<p class="font-bold text-slate-800 text-xs sm:text-sm">${escapeHtml(e.desc)}</p>`;
 }
 
 function renderMyExpenses(stats) {
@@ -1553,7 +1572,7 @@ function renderMyExpenses(stats) {
   document.getElementById('my-expenses-total').textContent = `মোট ৳ ${fmtMoney(sum)}`;
 
   if (list.length === 0) {
-    container.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">${isAll ? 'এই মাসে মেসের কোনো বাজার খরচ নেই।' : 'এই মাসে আপনার কোনো বাজার খরচ নেই।'}</p>`;
+    container.innerHTML = `<p class="text-xs text-slate-500 py-4 text-center">${isAll ? 'এই মাসে মেসের কোনো বাজার খরচ নেই।' : 'এই মাসে আপনার কোনো বাজার খরচ নেই।'}</p>`;
     return;
   }
   container.innerHTML = list.map(e => {
@@ -1562,16 +1581,16 @@ function renderMyExpenses(stats) {
     return `
       <div class="flex items-start justify-between gap-2 p-3 card-soft rounded-2xl">
         <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-2 text-[11px] text-slate-400">
+          <div class="flex items-center gap-2 text-[11px] text-slate-500">
             <span class="tabular-nums">${escapeHtml(e.date)}</span>
             <span>•</span>
-            <span class="text-emerald-300 font-medium">${escapeHtml(mem ? mem.name : 'অজানা')}</span>
+            <span class="text-emerald-700 font-bold">${escapeHtml(mem ? mem.name : 'অজানা')}</span>
           </div>
           ${formatExpenseItemsHtml(e)}
         </div>
         <div class="flex items-center gap-2 shrink-0 pt-0.5">
-          <span class="font-bold tabular-nums text-rose-400 text-sm">৳ ${fmtMoney(e.amount)}</span>
-          ${canDelete ? `<button onclick="deleteMyExpense('${escapeHtml(e.id)}')" class="text-slate-500 hover:text-rose-400 text-xs px-1.5 py-1">✕</button>` : ''}
+          <span class="font-extrabold tabular-nums text-rose-600 text-sm">৳ ${fmtMoney(e.amount)}</span>
+          ${canDelete ? `<button onclick="deleteMyExpense('${escapeHtml(e.id)}')" class="text-slate-400 hover:text-rose-600 text-xs px-1.5 py-1">✕</button>` : ''}
         </div>
       </div>`;
   }).join('');
@@ -1612,22 +1631,22 @@ function renderAdminNotifications() {
   list.classList.toggle('hidden', !notifPanelOpen);
 
   if (state.notifications.length === 0) {
-    list.innerHTML = `<p class="text-slate-400 py-2 text-center">এখনো কোনো মিল বন্ধের নোটিফিকেশন নেই।</p>`;
+    list.innerHTML = `<p class="text-slate-500 py-2 text-center">এখনো কোনো মিল বন্ধের নোটিফিকেশন নেই।</p>`;
     return;
   }
 
   list.innerHTML = state.notifications.map((n, idx) => {
     const safeId = escapeHtml(n.id || '');
     return `
-      <div class="flex items-start justify-between gap-2 p-2.5 rounded-xl border transition ${n.read ? 'bg-slate-950/60 border-slate-800/70 text-slate-400' : 'bg-amber-950/30 border-amber-500/40 text-white'}">
+      <div class="flex items-start justify-between gap-2 p-2.5 rounded-xl border transition ${n.read ? 'bg-[#f6f9f7] border-slate-200 text-slate-500' : 'bg-amber-50 border-amber-300 text-slate-900'}">
         <div onclick="markNotifRead('${safeId}', ${idx})" class="flex-1 min-w-0 cursor-pointer" title="${n.read ? 'পড়া হয়েছে' : 'পড়া হিসেবে চিহ্নিত করতে ট্যাপ করুন'}">
-          <p class="font-medium">${escapeHtml(n.message)}</p>
-          <p class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(n.time || '')}${n.read ? ' • <span class="text-emerald-400">পড়া হয়েছে</span>' : ''}</p>
+          <p class="font-semibold">${escapeHtml(n.message)}</p>
+          <p class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(n.time || '')}${n.read ? ' • <span class="text-emerald-700 font-semibold">পড়া হয়েছে</span>' : ''}</p>
         </div>
         <div class="flex items-center gap-1 shrink-0">
-          ${!n.read ? `<button type="button" onclick="markNotifRead('${safeId}', ${idx})" title="পড়া হয়েছে" class="text-[10px] bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 px-2 py-1 rounded-lg border border-emerald-500/30 transition">✓ পড়া</button>` : ''}
-          <a href="sms:01805209334?body=${encodeURIComponent(n.message || '')}" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-emerald-300 px-2 py-1 rounded-lg border border-slate-700">SMS</a>
-          <button type="button" onclick="dismissNotification('${safeId}', ${idx})" title="নোটিফিকেশন কেটে দিন" aria-label="নোটিফিকেশন কেটে দিন" class="text-[11px] bg-rose-950/60 hover:bg-rose-600 text-rose-300 hover:text-white px-2 py-1 rounded-lg border border-rose-500/30 transition">✕</button>
+          ${!n.read ? `<button type="button" onclick="markNotifRead('${safeId}', ${idx})" title="পড়া হয়েছে" class="text-[10px] bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2 py-1 rounded-lg border border-emerald-200 font-semibold transition">✓ পড়া</button>` : ''}
+          <a href="sms:01805209334?body=${encodeURIComponent(n.message || '')}" class="text-[10px] bg-white hover:bg-slate-100 text-emerald-800 px-2 py-1 rounded-lg border border-slate-200 font-semibold">SMS</a>
+          <button type="button" onclick="dismissNotification('${safeId}', ${idx})" title="নোটিফিকেশন কেটে দিন" aria-label="নোটিফিকেশন কেটে দিন" class="text-[11px] bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white px-2 py-1 rounded-lg border border-rose-200 font-bold transition">✕</button>
         </div>
       </div>
     `;
@@ -1650,18 +1669,22 @@ function renderAdminSection(stats) {
 
   // Top KPI Strip
   document.getElementById('adm-month-label').textContent = formatMonthBn(stats.ym);
+  const subMonth = document.getElementById('adm-subscreen-month');
+  if (subMonth) subMonth.textContent = formatMonthBn(stats.ym);
   document.getElementById('adm-member-count').textContent = `${toBnNum(state.members.length)} জন সদস্য`;
   document.getElementById('adm-total-dep').textContent = `৳ ${fmtMoney(stats.totalDeposit)}`;
   const cashEl = document.getElementById('adm-cash-balance');
   if (cashEl) {
     const sign = stats.cashInHand >= 0 ? '' : '-';
-    cashEl.textContent = `তহবিল: ${sign}৳ ${fmtMoney(Math.abs(stats.cashInHand))}`;
-    cashEl.className = `text-[10px] tabular-nums mt-0.5 ${stats.cashInHand >= 0 ? 'text-emerald-300' : 'text-rose-400'}`;
+    cashEl.textContent = `${sign}৳ ${fmtMoney(Math.abs(stats.cashInHand))}`;
+    cashEl.className = `text-3xl font-extrabold tabular-nums mt-0.5 ${stats.cashInHand >= 0 ? 'text-white' : 'text-rose-300'}`;
   }
 
   document.getElementById('adm-total-exp').textContent = `৳ ${fmtMoney(stats.totalExpense)}`;
   const avgEl = document.getElementById('adm-avg-bazaar');
-  if (avgEl) avgEl.textContent = `দৈনিক গড়: ৳ ${fmtMoney(stats.dailyAvgBazaar)}`;
+  if (avgEl) avgEl.textContent = `৳ ${fmtMoney(stats.dailyAvgBazaar)}`;
+  const todayBzMini = document.getElementById('adm-today-bz-mini');
+  if (todayBzMini) todayBzMini.textContent = `আজকের বাজার: ৳ ${fmtMoney(stats.todayBazaarTotal)}`;
 
   document.getElementById('adm-total-meals').textContent = `${fmtMeal(stats.totalMeals)} টি`;
   const missedEl = document.getElementById('adm-missed-meals');
@@ -1669,7 +1692,7 @@ function renderAdminSection(stats) {
 
   document.getElementById('adm-meal-rate').textContent = `৳ ${stats.mealRate.toFixed(2)}`;
   const zone = getRateZone(stats.mealRate);
-  document.getElementById('adm-rate-card').className = `${zone.cls} p-3 rounded-2xl transition-all`;
+  document.getElementById('adm-rate-card').className = `${zone.cls} rounded-3xl p-3.5 space-y-1 transition-all`;
   const zoneLbl = document.getElementById('adm-rate-zone-lbl');
   if (zoneLbl) zoneLbl.textContent = zone.label;
 
@@ -1687,15 +1710,15 @@ function renderAdminSection(stats) {
   }
   if (kitchenStrip) {
     if (stats.todayOffMembers.length === 0) {
-      kitchenStrip.innerHTML = `<span class="text-emerald-300 font-medium">✓ আজ সবার দুপুর ও রাতের মিল চালু আছে</span><span class="text-[11px] text-slate-400">তারিখ: ${getTodayStr()}</span>`;
+      kitchenStrip.innerHTML = `<span class="text-emerald-800 font-bold">✓ আজ সবার দুপুর ও রাতের মিল চালু আছে</span><span class="text-[11px] text-slate-500">তারিখ: ${getTodayStr()}</span>`;
     } else {
       const chips = stats.todayOffMembers.map(o => {
         const parts = [];
         if (o.day < 1) parts.push(o.day === 0 ? 'দুপুর বন্ধ' : 'দুপুর হাফ');
         if (o.night < 1) parts.push(o.night === 0 ? 'রাত বন্ধ' : 'রাত হাফ');
-        return `<span class="inline-flex items-center gap-1 bg-rose-500/15 border border-rose-500/30 text-rose-300 px-2 py-0.5 rounded-lg text-[11px]">${escapeHtml(o.name)} (${parts.join(', ')})</span>`;
+        return `<span class="inline-flex items-center gap-1 bg-rose-50 border border-rose-200 text-rose-700 font-semibold px-2 py-0.5 rounded-lg text-[11px]">${escapeHtml(o.name)} (${parts.join(', ')})</span>`;
       }).join('');
-      kitchenStrip.innerHTML = `<div class="flex flex-wrap items-center gap-1.5"><span class="text-amber-300 font-semibold mr-1">আজ অফ/হাফ:</span>${chips}</div>`;
+      kitchenStrip.innerHTML = `<div class="flex flex-wrap items-center gap-1.5"><span class="text-amber-700 font-bold mr-1">আজ অফ/হাফ:</span>${chips}</div>`;
     }
   }
 
@@ -1769,15 +1792,15 @@ function renderAdminOverviewChart(stats) {
     summaryStrip.innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex flex-wrap items-center gap-3">
-          <span class="inline-flex items-center gap-1.5 text-emerald-300 font-semibold"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>মিল নিছে: <strong class="tabular-nums">${fmtMeal(stats.totalMeals)}</strong></span>
-          <span class="inline-flex items-center gap-1.5 text-rose-300 font-semibold"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span>নেয় নাই: <strong class="tabular-nums">${fmtMeal(stats.totalMissedMeals)}</strong></span>
-          ${stats.totalGuestMeals > 0 ? `<span class="inline-flex items-center gap-1.5 text-amber-300 font-semibold"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400"></span>মেহমান: <strong class="tabular-nums">${stats.totalGuestMeals}</strong></span>` : ''}
+          <span class="inline-flex items-center gap-1.5 text-emerald-800 font-bold"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-600"></span>মিল নিছে: <strong class="tabular-nums">${fmtMeal(stats.totalMeals)}</strong></span>
+          <span class="inline-flex items-center gap-1.5 text-rose-700 font-bold"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span>নেয় নাই: <strong class="tabular-nums">${fmtMeal(stats.totalMissedMeals)}</strong></span>
+          ${stats.totalGuestMeals > 0 ? `<span class="inline-flex items-center gap-1.5 text-amber-700 font-bold"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400"></span>মেহমান: <strong class="tabular-nums">${stats.totalGuestMeals}</strong></span>` : ''}
         </div>
-        <span class="text-[11px] text-slate-300 tabular-nums">উপস্থিতি: <strong class="text-emerald-400">${takePct}%</strong></span>
+        <span class="text-[11px] text-slate-600 tabular-nums">উপস্থিতি: <strong class="text-emerald-700">${takePct}%</strong></span>
       </div>
-      <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden flex border border-slate-800">
-        <div style="width:${takePct}%" class="bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500"></div>
-        <div style="width:${offPct}%" class="bg-rose-500/80 transition-all duration-500"></div>
+      <div class="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden flex">
+        <div style="width:${takePct}%" class="bg-[#0f3d2e] transition-all duration-500"></div>
+        <div style="width:${offPct}%" class="bg-rose-500 transition-all duration-500"></div>
       </div>
     `;
 
@@ -1788,23 +1811,23 @@ function renderAdminOverviewChart(stats) {
       const guestW = ((s.guestMeals / maxScale) * 100).toFixed(2);
       const missedW = ((s.missedMeals / maxScale) * 100).toFixed(2);
       return `
-        <div onclick="openMemberDetailModal('${escapeHtml(s.id)}')" class="card-soft hover:border-emerald-500/40 rounded-2xl p-3 space-y-1.5 cursor-pointer transition">
+        <div onclick="openMemberDetailModal('${escapeHtml(s.id)}')" class="card-soft hover:border-emerald-400 rounded-2xl p-3 space-y-1.5 cursor-pointer transition">
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="flex items-center gap-2 min-w-0">
-              <span class="text-[11px] font-bold text-slate-500 w-5 tabular-nums">${toBnNum(s.serial)}.</span>
-              <span class="font-bold text-white truncate">${escapeHtml(s.name)}</span>
-              ${s.isAdmin ? '<span class="text-[9px] bg-amber-500/15 text-amber-300 border border-amber-500/30 px-1.5 py-0.5 rounded">ম্যানেজার</span>' : ''}
+              <span class="text-[11px] font-bold text-slate-400 w-5 tabular-nums">${toBnNum(s.serial)}.</span>
+              <span class="font-bold text-slate-900 truncate">${escapeHtml(s.name)}</span>
+              ${s.isAdmin ? '<span class="text-[9px] bg-amber-100 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded font-bold">ম্যানেজার</span>' : ''}
             </div>
-            <div class="flex items-center gap-2 text-[11px] tabular-nums shrink-0">
-              <span class="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-lg font-semibold">নিছে: ${fmtMeal(s.meals)}</span>
-              <span class="bg-rose-500/15 text-rose-300 border border-rose-500/30 px-2 py-0.5 rounded-lg font-semibold">নেয় নাই: ${fmtMeal(s.missedMeals)}</span>
-              <span class="hidden sm:inline bg-amber-500/10 text-amber-300 border border-amber-500/25 px-2 py-0.5 rounded-lg">বাজার: ৳${fmtMoney(s.bazaarAmount)}</span>
+            <div class="flex items-center gap-1.5 text-[11px] tabular-nums shrink-0">
+              <span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-lg font-bold">নিছে: ${fmtMeal(s.meals)}</span>
+              <span class="bg-rose-100 text-rose-700 px-2 py-0.5 rounded-lg font-bold">নেয় নাই: ${fmtMeal(s.missedMeals)}</span>
+              <span class="hidden sm:inline bg-amber-100 text-amber-800 px-2 py-0.5 rounded-lg font-semibold">বাজার: ৳${fmtMoney(s.bazaarAmount)}</span>
             </div>
           </div>
-          <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden flex border border-slate-800/80">
-            <div style="width:${takenW}%" title="নিছে: ${fmtMeal(ownOnly)}" class="bg-gradient-to-r from-emerald-500 to-teal-400 h-full transition-all duration-500"></div>
+          <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden flex">
+            <div style="width:${takenW}%" title="নিছে: ${fmtMeal(ownOnly)}" class="bg-[#0f3d2e] h-full transition-all duration-500"></div>
             ${guestW > 0 ? `<div style="width:${guestW}%" title="মেহমান: ${s.guestMeals}" class="bg-amber-400 h-full transition-all duration-500"></div>` : ''}
-            ${missedW > 0 ? `<div style="width:${missedW}%" title="নেয় নাই: ${fmtMeal(s.missedMeals)}" class="bg-rose-500/85 h-full transition-all duration-500"></div>` : ''}
+            ${missedW > 0 ? `<div style="width:${missedW}%" title="নেয় নাই: ${fmtMeal(s.missedMeals)}" class="bg-rose-500 h-full transition-all duration-500"></div>` : ''}
           </div>
         </div>
       `;
@@ -1812,9 +1835,9 @@ function renderAdminOverviewChart(stats) {
   } else if (currentAdminChartMode === 'bazaar') {
     summaryStrip.innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span class="text-slate-300">মোট মেস বাজার: <strong class="text-rose-400 tabular-nums">৳ ${fmtMoney(stats.totalExpense)}</strong></span>
-        <span class="text-slate-300">আজকের বাজার: <strong class="text-amber-300 tabular-nums">৳ ${fmtMoney(stats.todayBazaarTotal)}</strong></span>
-        <span class="text-slate-300">দৈনিক গড়: <strong class="text-teal-300 tabular-nums">৳ ${fmtMoney(stats.dailyAvgBazaar)}</strong></span>
+        <span class="text-slate-700">মোট মেস বাজার: <strong class="text-rose-700 tabular-nums">৳ ${fmtMoney(stats.totalExpense)}</strong></span>
+        <span class="text-slate-700">আজকের বাজার: <strong class="text-amber-700 tabular-nums">৳ ${fmtMoney(stats.todayBazaarTotal)}</strong></span>
+        <span class="text-slate-700">দৈনিক গড়: <strong class="text-emerald-700 tabular-nums">৳ ${fmtMoney(stats.dailyAvgBazaar)}</strong></span>
       </div>
     `;
     const maxBz = Math.max(1, ...memberList.map(s => s.bazaarAmount));
@@ -1823,20 +1846,20 @@ function renderAdminOverviewChart(stats) {
       const w = stats.totalExpense > 0 ? Math.round((s.bazaarAmount / maxBz) * 100) : 0;
       const share = stats.totalExpense > 0 ? Math.round((s.bazaarAmount / stats.totalExpense) * 100) : 0;
       return `
-        <div onclick="openMemberDetailModal('${escapeHtml(s.id)}')" class="card-soft hover:border-amber-500/40 rounded-2xl p-3 space-y-1.5 cursor-pointer transition">
+        <div onclick="openMemberDetailModal('${escapeHtml(s.id)}')" class="card-soft hover:border-amber-400 rounded-2xl p-3 space-y-1.5 cursor-pointer transition">
           <div class="flex items-center justify-between gap-2 text-xs">
             <div class="flex items-center gap-2 min-w-0">
-              <span class="text-[11px] font-bold text-slate-500 w-5 tabular-nums">${toBnNum(s.serial)}.</span>
-              <span class="font-bold text-white truncate">${escapeHtml(s.name)}</span>
-              <span class="text-[10px] text-slate-400">(${toBnNum(s.bazaarCount)} বার)</span>
+              <span class="text-[11px] font-bold text-slate-400 w-5 tabular-nums">${toBnNum(s.serial)}.</span>
+              <span class="font-bold text-slate-900 truncate">${escapeHtml(s.name)}</span>
+              <span class="text-[10px] text-slate-500">(${toBnNum(s.bazaarCount)} বার)</span>
             </div>
             <div class="flex items-center gap-2 tabular-nums shrink-0 text-[11px]">
-              <span class="text-slate-400">${share}%</span>
-              <span class="font-bold ${s.bazaarAmount > 0 ? 'text-amber-300' : 'text-slate-500'}">৳ ${fmtMoney(s.bazaarAmount)}</span>
+              <span class="text-slate-500">${share}%</span>
+              <span class="font-extrabold ${s.bazaarAmount > 0 ? 'text-amber-700' : 'text-slate-400'}">৳ ${fmtMoney(s.bazaarAmount)}</span>
             </div>
           </div>
-          <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800/80">
-            <div style="width:${w}%" class="bg-gradient-to-r from-amber-500 via-orange-400 to-amber-400 h-full rounded-full transition-all duration-500"></div>
+          <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+            <div style="width:${w}%" class="bg-amber-500 h-full rounded-full transition-all duration-500"></div>
           </div>
         </div>
       `;
@@ -1845,33 +1868,33 @@ function renderAdminOverviewChart(stats) {
     const fee = getMonthlyFee();
     summaryStrip.innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span class="text-emerald-300">মোট জমা: <strong class="tabular-nums">৳ ${fmtMoney(stats.totalDeposit)}</strong></span>
-        <span class="text-rose-300">মোট খরচ: <strong class="tabular-nums">৳ ${fmtMoney(stats.totalExpense)}</strong></span>
-        <span class="${stats.cashInHand >= 0 ? 'text-teal-300' : 'text-rose-400'}">হাতে তহবিল: <strong class="tabular-nums">${stats.cashInHand >= 0 ? '' : '-'}৳ ${fmtMoney(Math.abs(stats.cashInHand))}</strong></span>
+        <span class="text-emerald-800">মোট জমা: <strong class="tabular-nums">৳ ${fmtMoney(stats.totalDeposit)}</strong></span>
+        <span class="text-rose-700">মোট খরচ: <strong class="tabular-nums">৳ ${fmtMoney(stats.totalExpense)}</strong></span>
+        <span class="${stats.cashInHand >= 0 ? 'text-[#0f3d2e]' : 'text-rose-700'}">হাতে তহবিল: <strong class="tabular-nums">${stats.cashInHand >= 0 ? '' : '-'}৳ ${fmtMoney(Math.abs(stats.cashInHand))}</strong></span>
       </div>
     `;
     const maxFin = Math.max(fee, ...memberList.map(s => Math.max(s.deposit, s.cost)));
     chartBox.innerHTML = memberList.map(s => {
       const depW = Math.round((s.deposit / maxFin) * 100);
       const costW = Math.round((s.cost / maxFin) * 100);
-      const balCls = s.balance >= 0 ? 'text-emerald-400' : 'text-rose-400';
+      const balCls = s.balance >= 0 ? 'text-emerald-700' : 'text-rose-600';
       const balTxt = s.balance >= 0 ? `+৳${fmtMoney(s.balance)}` : `-৳${fmtMoney(Math.abs(s.balance))}`;
       return `
-        <div onclick="openMemberDetailModal('${escapeHtml(s.id)}')" class="card-soft hover:border-emerald-500/40 rounded-2xl p-3 space-y-2 cursor-pointer transition">
+        <div onclick="openMemberDetailModal('${escapeHtml(s.id)}')" class="card-soft hover:border-emerald-400 rounded-2xl p-3 space-y-2 cursor-pointer transition">
           <div class="flex items-center justify-between gap-2 text-xs">
-            <span class="font-bold text-white truncate">${toBnNum(s.serial)}. ${escapeHtml(s.name)}</span>
-            <span class="font-bold tabular-nums ${balCls}">ব্যালেন্স: ${balTxt}</span>
+            <span class="font-bold text-slate-900 truncate">${toBnNum(s.serial)}. ${escapeHtml(s.name)}</span>
+            <span class="font-extrabold tabular-nums ${balCls}">ব্যালেন্স: ${balTxt}</span>
           </div>
           <div class="space-y-1 text-[10px] tabular-nums">
             <div class="flex items-center gap-2">
-              <span class="w-10 text-emerald-400">জমা</span>
-              <div class="flex-1 h-2 bg-slate-950 rounded-full overflow-hidden"><div style="width:${depW}%" class="h-full bg-emerald-500 rounded-full"></div></div>
-              <span class="w-14 text-right text-emerald-300">৳${fmtMoney(s.deposit)}</span>
+              <span class="w-10 text-emerald-700 font-semibold">জমা</span>
+              <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div style="width:${depW}%" class="h-full bg-emerald-600 rounded-full"></div></div>
+              <span class="w-14 text-right text-emerald-800 font-bold">৳${fmtMoney(s.deposit)}</span>
             </div>
             <div class="flex items-center gap-2">
-              <span class="w-10 text-rose-400">খরচ</span>
-              <div class="flex-1 h-2 bg-slate-950 rounded-full overflow-hidden"><div style="width:${costW}%" class="h-full bg-rose-500 rounded-full"></div></div>
-              <span class="w-14 text-right text-rose-300">৳${fmtMoney(s.cost)}</span>
+              <span class="w-10 text-rose-600 font-semibold">খরচ</span>
+              <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div style="width:${costW}%" class="h-full bg-rose-500 rounded-full"></div></div>
+              <span class="w-14 text-right text-rose-700 font-bold">৳${fmtMoney(s.cost)}</span>
             </div>
           </div>
         </div>
@@ -1892,11 +1915,11 @@ function renderAdminOverviewChart(stats) {
     const memFee = getMemberMonthlyFee(memObj);
     const sig = getDepositSignal(s.deposit, memFee);
     const balBadge = s.balance >= 0
-      ? `<span class="text-emerald-400 font-bold tabular-nums">+৳${fmtMoney(s.balance)}</span>`
-      : `<span class="text-rose-400 font-bold tabular-nums">-৳${fmtMoney(Math.abs(s.balance))}</span>`;
+      ? `<span class="text-emerald-700 font-extrabold tabular-nums">+৳${fmtMoney(s.balance)}</span>`
+      : `<span class="text-rose-600 font-extrabold tabular-nums">-৳${fmtMoney(Math.abs(s.balance))}</span>`;
 
     return `
-      <tr onclick="openMemberDetailModal('${escapeHtml(s.id)}')" class="hover:bg-slate-800/45 transition cursor-pointer">
+      <tr onclick="openMemberDetailModal('${escapeHtml(s.id)}')" class="hover:bg-emerald-50/50 transition cursor-pointer">
         <td class="p-2.5 text-center font-bold text-slate-400 tabular-nums">${toBnNum(s.serial)}</td>
         <td class="p-2.5">
           <div class="flex items-center gap-2">
@@ -1905,25 +1928,25 @@ function renderAdminOverviewChart(stats) {
               <span class="relative inline-flex rounded-full h-2.5 w-2.5 ${sig.dot}"></span>
             </span>
             <div>
-              <div class="font-semibold text-white whitespace-nowrap">${escapeHtml(s.name)}${s.isAdmin ? ' <span class="text-[9px] text-amber-300">(ম্যা:)</span>' : ''}</div>
+              <div class="font-bold text-slate-900 whitespace-nowrap">${escapeHtml(s.name)}${s.isAdmin ? ' <span class="text-[9px] text-amber-700">(ম্যা:)</span>' : ''}</div>
               ${s.phone ? `<div class="text-[10px] text-slate-500 tabular-nums">${escapeHtml(s.phone)}</div>` : ''}
             </div>
           </div>
         </td>
         <td class="p-2.5 text-center tabular-nums">
-          <div class="font-bold text-emerald-400">${fmtMeal(s.meals)}</div>
-          <div class="text-[9px] text-slate-400">দু:${fmtMeal(s.lunchMeals)} রা:${fmtMeal(s.dinnerMeals)}${s.guestMeals > 0 ? ` +মে:${s.guestMeals}` : ''}</div>
+          <div class="font-extrabold text-[#0f3d2e]">${fmtMeal(s.meals)}</div>
+          <div class="text-[9px] text-slate-500">দু:${fmtMeal(s.lunchMeals)} রা:${fmtMeal(s.dinnerMeals)}${s.guestMeals > 0 ? ` +মে:${s.guestMeals}` : ''}</div>
         </td>
         <td class="p-2.5 text-center tabular-nums">
-          <div class="font-bold ${s.missedMeals > 0 ? 'text-rose-400' : 'text-slate-500'}">${fmtMeal(s.missedMeals)}</div>
-          ${s.futureOffSlots > 0 ? `<div class="text-[9px] text-amber-300">আগামী:${fmtMeal(s.futureOffSlots)}</div>` : ''}
+          <div class="font-extrabold ${s.missedMeals > 0 ? 'text-rose-600' : 'text-slate-400'}">${fmtMeal(s.missedMeals)}</div>
+          ${s.futureOffSlots > 0 ? `<div class="text-[9px] text-amber-700">আগামী:${fmtMeal(s.futureOffSlots)}</div>` : ''}
         </td>
         <td class="p-2.5 text-right tabular-nums">
-          <div class="font-semibold ${s.bazaarAmount > 0 ? 'text-amber-300' : 'text-slate-500'}">৳${fmtMoney(s.bazaarAmount)}</div>
+          <div class="font-bold ${s.bazaarAmount > 0 ? 'text-amber-700' : 'text-slate-400'}">৳${fmtMoney(s.bazaarAmount)}</div>
           <div class="text-[9px] text-slate-500">${toBnNum(s.bazaarCount)} বার</div>
         </td>
-        <td class="p-2.5 text-right text-emerald-400 font-semibold tabular-nums">৳${fmtMoney(s.deposit)}</td>
-        <td class="p-2.5 text-right text-slate-300 tabular-nums">৳${fmtMoney(s.cost)}</td>
+        <td class="p-2.5 text-right text-emerald-700 font-bold tabular-nums">৳${fmtMoney(s.deposit)}</td>
+        <td class="p-2.5 text-right text-slate-700 tabular-nums">৳${fmtMoney(s.cost)}</td>
         <td class="p-2.5 text-right">${balBadge}</td>
       </tr>
     `;
@@ -1932,14 +1955,14 @@ function renderAdminOverviewChart(stats) {
   const netTot = stats.totalDeposit - stats.totalExpense;
   tfoot.innerHTML = `
     <tr>
-      <td class="p-2.5 text-center text-slate-400">—</td>
-      <td class="p-2.5 text-white">সর্বমোট (${toBnNum(memberList.length)} জন)</td>
-      <td class="p-2.5 text-center text-emerald-400 tabular-nums">${fmtMeal(stats.totalMeals)}</td>
-      <td class="p-2.5 text-center text-rose-400 tabular-nums">${fmtMeal(stats.totalMissedMeals)}</td>
-      <td class="p-2.5 text-right text-amber-300 tabular-nums">৳${fmtMoney(stats.totalExpense)}</td>
-      <td class="p-2.5 text-right text-emerald-400 tabular-nums">৳${fmtMoney(stats.totalDeposit)}</td>
-      <td class="p-2.5 text-right text-slate-300 tabular-nums">৳${fmtMoney(stats.totalExpense)}</td>
-      <td class="p-2.5 text-right tabular-nums ${netTot >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${netTot >= 0 ? '+' : '-'}৳${fmtMoney(Math.abs(netTot))}</td>
+      <td class="p-2.5 text-center text-slate-500">—</td>
+      <td class="p-2.5 text-slate-900">সর্বমোট (${toBnNum(memberList.length)} জন)</td>
+      <td class="p-2.5 text-center text-[#0f3d2e] tabular-nums">${fmtMeal(stats.totalMeals)}</td>
+      <td class="p-2.5 text-center text-rose-600 tabular-nums">${fmtMeal(stats.totalMissedMeals)}</td>
+      <td class="p-2.5 text-right text-amber-700 tabular-nums">৳${fmtMoney(stats.totalExpense)}</td>
+      <td class="p-2.5 text-right text-emerald-700 tabular-nums">৳${fmtMoney(stats.totalDeposit)}</td>
+      <td class="p-2.5 text-right text-slate-700 tabular-nums">৳${fmtMoney(stats.totalExpense)}</td>
+      <td class="p-2.5 text-right tabular-nums ${netTot >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${netTot >= 0 ? '+' : '-'}৳${fmtMoney(Math.abs(netTot))}</td>
     </tr>
   `;
 }
@@ -1956,13 +1979,13 @@ function renderAdminDepositLedger(stats) {
       const sig = getDepositSignal(s.deposit, fee);
       const due = Math.max(0, fee - s.deposit);
       const dueBadge = due === 0
-        ? `<span class="text-emerald-400 font-semibold tabular-nums">পূর্ণ ✓</span>`
-        : `<span class="${s.deposit < fee * 0.675 ? 'text-rose-400' : 'text-amber-300'} font-semibold tabular-nums">৳${fmtMoney(due)}</span>`;
+        ? `<span class="text-emerald-700 font-bold tabular-nums">পূর্ণ ✓</span>`
+        : `<span class="${s.deposit < fee * 0.675 ? 'text-rose-600' : 'text-amber-700'} font-bold tabular-nums">৳${fmtMoney(due)}</span>`;
       const balBadge = s.balance >= 0
-        ? `<span class="text-emerald-400 font-semibold tabular-nums">+৳${fmtMoney(s.balance)}</span>`
-        : `<span class="text-rose-400 font-semibold tabular-nums">-৳${fmtMoney(Math.abs(s.balance))}</span>`;
+        ? `<span class="text-emerald-700 font-bold tabular-nums">+৳${fmtMoney(s.balance)}</span>`
+        : `<span class="text-rose-600 font-bold tabular-nums">-৳${fmtMoney(Math.abs(s.balance))}</span>`;
 
-      return `<tr onclick="openAdminDepositModal('${escapeHtml(m.id)}')" class="hover:bg-slate-800/50 transition cursor-pointer">
+      return `<tr onclick="openAdminDepositModal('${escapeHtml(m.id)}')" class="hover:bg-emerald-50/50 transition cursor-pointer">
         <td class="p-2.5 text-center font-bold text-slate-400">${toBnNum(idx + 1)}</td>
         <td class="p-2.5">
           <div class="flex items-center gap-2">
@@ -1971,21 +1994,21 @@ function renderAdminDepositLedger(stats) {
               <span class="relative inline-flex rounded-full h-2.5 w-2.5 ${sig.dot}"></span>
             </span>
             <div>
-              <div class="font-semibold text-white">${escapeHtml(m.name)}${m.isAdmin ? ' <span class="text-[9px] text-amber-300">(ম্যানেজার)</span>' : ''}</div>
+              <div class="font-bold text-slate-900">${escapeHtml(m.name)}${m.isAdmin ? ' <span class="text-[9px] text-amber-700">(ম্যা:)</span>' : ''}</div>
               ${m.phone ? `<div class="text-[10px] text-slate-500">${escapeHtml(m.phone)}</div>` : ''}
             </div>
           </div>
         </td>
         <td class="p-2.5 text-right tabular-nums">
-          <button type="button" onclick="event.stopPropagation(); admEditMemberFeePrompt('${escapeHtml(m.id)}')" title="নির্ধারিত কিস্তি পরিবর্তন করুন" class="inline-flex items-center gap-1 bg-violet-500/15 hover:bg-violet-500/30 border border-violet-500/30 text-violet-200 px-2 py-0.5 rounded-lg text-[11px] font-semibold transition">
+          <button type="button" onclick="event.stopPropagation(); admEditMemberFeePrompt('${escapeHtml(m.id)}')" title="নির্ধারিত কিস্তি পরিবর্তন করুন" class="inline-flex items-center gap-1 bg-violet-50 hover:bg-violet-100 border border-violet-200 text-violet-800 px-2 py-0.5 rounded-lg text-[11px] font-bold transition">
             <span>৳${fmtMoney(fee)}</span>
-            <span class="text-[10px] text-violet-300">✎</span>
+            <span class="text-[10px] text-violet-600">✎</span>
           </button>
         </td>
-        <td class="p-2.5 text-right text-emerald-400 font-semibold tabular-nums">৳${fmtMoney(s.deposit)}</td>
+        <td class="p-2.5 text-right text-emerald-700 font-bold tabular-nums">৳${fmtMoney(s.deposit)}</td>
         <td class="p-2.5 text-right">${dueBadge}</td>
-        <td class="p-2.5 text-center text-teal-300 font-semibold tabular-nums">${fmtMeal(s.meals)}</td>
-        <td class="p-2.5 text-right text-slate-300 tabular-nums">৳${fmtMoney(s.cost)}</td>
+        <td class="p-2.5 text-center text-[#0f3d2e] font-bold tabular-nums">${fmtMeal(s.meals)}</td>
+        <td class="p-2.5 text-right text-slate-700 tabular-nums">৳${fmtMoney(s.cost)}</td>
         <td class="p-2.5 text-right">${balBadge}</td>
       </tr>`;
     }).join('');
@@ -1996,19 +2019,19 @@ function renderAdminDepositLedger(stats) {
   if (recentCnt) recentCnt.textContent = `${toBnNum(stats.monthDeposits.length)} টি`;
   if (recentBox) {
     if (stats.monthDeposits.length === 0) {
-      recentBox.innerHTML = `<p class="text-slate-400 text-center py-3">এই মাসে এখনো কোনো কিস্তি জমা নেই।</p>`;
+      recentBox.innerHTML = `<p class="text-slate-500 text-center py-3">এই মাসে এখনো কোনো কিস্তি জমা নেই।</p>`;
     } else {
       recentBox.innerHTML = stats.monthDeposits.slice(0, 25).map(d => {
         const mem = state.members.find(m => m.id === d.memberId);
         return `
           <div class="flex items-center justify-between p-2.5 card-soft rounded-xl">
             <div>
-              <span class="font-semibold text-white">${escapeHtml(mem ? mem.name : 'অজানা')}</span>
-              <span class="text-[10px] text-slate-400 ml-2 tabular-nums">${escapeHtml(d.date)}</span>
+              <span class="font-bold text-slate-900">${escapeHtml(mem ? mem.name : 'অজানা')}</span>
+              <span class="text-[10px] text-slate-500 ml-2 tabular-nums">${escapeHtml(d.date)}</span>
             </div>
             <div class="flex items-center gap-2">
-              <span class="font-bold tabular-nums text-emerald-400">+ ৳ ${fmtMoney(d.amount)}</span>
-              <button onclick="admDeleteDepositDirect('${escapeHtml(d.id)}')" class="text-slate-500 hover:text-rose-400 px-1.5">✕</button>
+              <span class="font-extrabold tabular-nums text-emerald-700">+ ৳ ${fmtMoney(d.amount)}</span>
+              <button onclick="admDeleteDepositDirect('${escapeHtml(d.id)}')" class="text-slate-400 hover:text-rose-600 px-1.5">✕</button>
             </div>
           </div>
         `;
@@ -2051,14 +2074,14 @@ function renderMasterMealRows() {
   container.innerHTML = state.members.map((m, idx) => {
     const meal = getEffectiveMeal(date, m);
     const total = roundMeal(meal.day + meal.night + meal.custom);
-    const dCls = meal.day === 1 ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : meal.day === 0.5 ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-rose-500/10 border-rose-500/30 text-rose-400';
-    const nCls = meal.night === 1 ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : meal.night === 0.5 ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-rose-500/10 border-rose-500/30 text-rose-400';
+    const dCls = meal.day === 1 ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : meal.day === 0.5 ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-rose-50 border-rose-200 text-rose-700';
+    const nCls = meal.night === 1 ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : meal.night === 0.5 ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-rose-50 border-rose-200 text-rose-700';
     return `<div class="flex flex-wrap items-center justify-between p-2.5 card-soft rounded-2xl gap-2">
-      <div><span class="text-[11px] text-slate-500 mr-1">${toBnNum(idx + 1)}.</span><span class="text-xs font-semibold text-white">${escapeHtml(m.name)}</span><span class="text-[10px] text-teal-400 ml-1.5 tabular-nums">(${fmtMeal(total)})</span></div>
+      <div><span class="text-[11px] text-slate-400 mr-1">${toBnNum(idx + 1)}.</span><span class="text-xs font-bold text-slate-900">${escapeHtml(m.name)}</span><span class="text-[10px] text-emerald-700 font-bold ml-1.5 tabular-nums">(${fmtMeal(total)})</span></div>
       <div class="flex items-center gap-1.5">
-        <button onclick="admToggleDay('${date}','${escapeHtml(m.id)}')" class="px-2.5 py-1 text-xs rounded-lg font-medium border transition ${dCls}">দুপুর: ${fmtMeal(meal.day)}</button>
-        <button onclick="admToggleNight('${date}','${escapeHtml(m.id)}')" class="px-2.5 py-1 text-xs rounded-lg font-medium border transition ${nCls}">রাত: ${fmtMeal(meal.night)}</button>
-        <input type="number" min="0" max="20" value="${meal.custom}" onchange="admSetCustom('${date}','${escapeHtml(m.id)}',this.value)" class="w-11 bg-slate-900 border border-slate-700 text-center text-xs text-white rounded-lg py-1">
+        <button onclick="admToggleDay('${date}','${escapeHtml(m.id)}')" class="px-2.5 py-1 text-xs rounded-lg font-bold border transition ${dCls}">দুপুর: ${fmtMeal(meal.day)}</button>
+        <button onclick="admToggleNight('${date}','${escapeHtml(m.id)}')" class="px-2.5 py-1 text-xs rounded-lg font-bold border transition ${nCls}">রাত: ${fmtMeal(meal.night)}</button>
+        <input type="number" min="0" max="20" value="${meal.custom}" onchange="admSetCustom('${date}','${escapeHtml(m.id)}',this.value)" class="w-11 inp-clean text-center text-xs rounded-lg py-1">
       </div></div>`;
   }).join('');
 }
@@ -2073,13 +2096,13 @@ function renderAdminKhataMatrix(stats) {
     return;
   }
 
-  let html = `<thead class="bg-slate-950 text-slate-400 border-b border-slate-800"><tr>
-    <th class="sticky left-0 z-10 bg-slate-950 px-3 py-2 text-left border-r border-slate-800">সদস্য</th>`;
+  let html = `<thead class="bg-[#f4f7f5] text-slate-600 border-b border-slate-200"><tr>
+    <th class="sticky left-0 z-10 bg-[#f4f7f5] px-3 py-2 text-left border-r border-slate-200">সদস্য</th>`;
   dates.forEach(d => {
     const isToday = d === today;
-    html += `<th onclick="admSelectMatrixDate('${d}')" class="px-1.5 py-2 cursor-pointer hover:text-white ${isToday ? 'text-emerald-400 font-bold bg-emerald-950/40' : ''}">${d.slice(8, 10)}</th>`;
+    html += `<th onclick="admSelectMatrixDate('${d}')" class="px-1.5 py-2 cursor-pointer hover:text-slate-900 ${isToday ? 'text-[#0f3d2e] font-extrabold bg-emerald-100' : ''}">${d.slice(8, 10)}</th>`;
   });
-  html += `<th class="px-2.5 py-2 text-emerald-400 border-l border-slate-800">নিছে</th><th class="px-2.5 py-2 text-rose-400">নেয় নাই</th></tr></thead><tbody class="divide-y divide-slate-800/70">`;
+  html += `<th class="px-2.5 py-2 text-emerald-700 border-l border-slate-200">নিছে</th><th class="px-2.5 py-2 text-rose-600">নেয় নাই</th></tr></thead><tbody class="divide-y divide-slate-100">`;
 
   const dayTotals = {};
   dates.forEach(d => { dayTotals[d] = 0; });
@@ -2087,32 +2110,32 @@ function renderAdminKhataMatrix(stats) {
   state.members.forEach((m, idx) => {
     const ms = stats.memberStats[m.id] || { meals: 0, missedMeals: 0 };
     const startDate = m.joinedDate || today;
-    html += `<tr><td class="sticky left-0 z-10 bg-slate-900 px-3 py-2 text-left font-medium text-white border-r border-slate-800 whitespace-nowrap">${toBnNum(idx + 1)}. ${escapeHtml(m.name)}</td>`;
+    html += `<tr><td class="sticky left-0 z-10 bg-white px-3 py-2 text-left font-bold text-slate-900 border-r border-slate-200 whitespace-nowrap">${toBnNum(idx + 1)}. ${escapeHtml(m.name)}</td>`;
     dates.forEach(d => {
       const isFuture = d > today;
       const hasExp = Boolean(state.meals[d]?.[m.id]);
       const isBefore = d < startDate && !hasExp;
       if (isBefore) {
-        html += `<td class="px-1.5 py-2 text-slate-700">—</td>`;
+        html += `<td class="px-1.5 py-2 text-slate-300">—</td>`;
       } else {
         const meal = getEffectiveMeal(d, m);
         const c = roundMeal(meal.day + meal.night + meal.custom);
         if (!isFuture || hasExp) dayTotals[d] = roundMeal(dayTotals[d] + c);
-        const cls = isFuture ? 'text-slate-600' : c >= 2 ? 'text-emerald-400 font-semibold' : c > 0 ? 'text-amber-300 font-semibold' : 'text-rose-400 font-semibold';
-        html += `<td onclick="admSelectMatrixDate('${d}')" class="px-1.5 py-2 cursor-pointer hover:bg-slate-800 ${cls}">${fmtMeal(c)}</td>`;
+        const cls = isFuture ? 'text-slate-400' : c >= 2 ? 'text-emerald-700 font-bold' : c > 0 ? 'text-amber-600 font-bold' : 'text-rose-600 font-bold';
+        html += `<td onclick="admSelectMatrixDate('${d}')" class="px-1.5 py-2 cursor-pointer hover:bg-emerald-50 ${cls}">${fmtMeal(c)}</td>`;
       }
     });
-    html += `<td class="px-2.5 py-2 font-bold text-emerald-400 border-l border-slate-800 tabular-nums">${fmtMeal(ms.meals)}</td>
-             <td class="px-2.5 py-2 font-bold text-rose-400 tabular-nums">${fmtMeal(ms.missedMeals)}</td></tr>`;
+    html += `<td class="px-2.5 py-2 font-extrabold text-emerald-700 border-l border-slate-200 tabular-nums">${fmtMeal(ms.meals)}</td>
+             <td class="px-2.5 py-2 font-extrabold text-rose-600 tabular-nums">${fmtMeal(ms.missedMeals)}</td></tr>`;
   });
 
-  html += `</tbody><tfoot class="bg-slate-950/95 border-t border-slate-700 font-bold text-[10px]"><tr>
-    <td class="sticky left-0 z-10 bg-slate-950 px-3 py-2 text-left text-slate-300 border-r border-slate-800">দৈনিক মোট</td>`;
+  html += `</tbody><tfoot class="bg-[#f4f7f5] border-t border-slate-200 font-extrabold text-[10px]"><tr>
+    <td class="sticky left-0 z-10 bg-[#f4f7f5] px-3 py-2 text-left text-slate-700 border-r border-slate-200">দৈনিক মোট</td>`;
   dates.forEach(d => {
-    html += `<td class="px-1.5 py-2 text-teal-300 tabular-nums">${dayTotals[d] > 0 ? fmtMeal(dayTotals[d]) : '·'}</td>`;
+    html += `<td class="px-1.5 py-2 text-[#0f3d2e] tabular-nums">${dayTotals[d] > 0 ? fmtMeal(dayTotals[d]) : '·'}</td>`;
   });
-  html += `<td class="px-2.5 py-2 text-emerald-400 border-l border-slate-800 tabular-nums">${fmtMeal(stats.totalMeals)}</td>
-           <td class="px-2.5 py-2 text-rose-400 tabular-nums">${fmtMeal(stats.totalMissedMeals)}</td></tr></tfoot>`;
+  html += `<td class="px-2.5 py-2 text-emerald-700 border-l border-slate-200 tabular-nums">${fmtMeal(stats.totalMeals)}</td>
+           <td class="px-2.5 py-2 text-rose-600 tabular-nums">${fmtMeal(stats.totalMissedMeals)}</td></tr></tfoot>`;
   table.innerHTML = html;
 }
 
@@ -2176,11 +2199,11 @@ function renderAdminAllExpenses(stats) {
         return `
           <div class="card-soft rounded-xl p-2.5 space-y-1">
             <div class="flex items-center justify-between text-xs">
-              <span class="font-semibold text-white">${escapeHtml(x.name)} <span class="text-[10px] text-slate-400">(${toBnNum(x.count)} বার)</span></span>
-              <span class="tabular-nums font-bold ${x.amount > 0 ? 'text-amber-300' : 'text-slate-500'}">৳${fmtMoney(x.amount)} <span class="text-[10px] text-slate-400 font-normal">(${pct}%)</span></span>
+              <span class="font-bold text-slate-900">${escapeHtml(x.name)} <span class="text-[10px] text-slate-500">(${toBnNum(x.count)} বার)</span></span>
+              <span class="tabular-nums font-extrabold ${x.amount > 0 ? 'text-amber-700' : 'text-slate-400'}">৳${fmtMoney(x.amount)} <span class="text-[10px] text-slate-500 font-normal">(${pct}%)</span></span>
             </div>
-            <div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden">
-              <div style="width:${w}%" class="h-full bg-gradient-to-r from-amber-500 to-emerald-400 rounded-full"></div>
+            <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+              <div style="width:${w}%" class="h-full bg-[#0f3d2e] rounded-full"></div>
             </div>
           </div>
         `;
@@ -2219,17 +2242,17 @@ function renderAdminAllExpenses(stats) {
     const mem = state.members.find(m => m.id === e.memberId);
     return `<div class="flex items-start justify-between gap-2 p-3 card-soft rounded-2xl">
       <div class="min-w-0 flex-1">
-        <div class="flex items-center gap-2 text-[11px] text-slate-400">
-          <span class="font-bold text-slate-500">${toBnNum(idx + 1)}.</span>
+        <div class="flex items-center gap-2 text-[11px] text-slate-500">
+          <span class="font-bold text-slate-400">${toBnNum(idx + 1)}.</span>
           <span class="tabular-nums">${escapeHtml(e.date)}</span>
           <span>•</span>
-          <span class="text-emerald-300 font-semibold">${escapeHtml(mem ? mem.name : 'অজানা')}</span>
+          <span class="text-emerald-700 font-bold">${escapeHtml(mem ? mem.name : 'অজানা')}</span>
         </div>
         ${formatExpenseItemsHtml(e)}
       </div>
       <div class="flex items-center gap-2 shrink-0 pt-0.5">
-        <span class="font-bold tabular-nums text-rose-400 text-xs sm:text-sm">৳ ${fmtMoney(e.amount)}</span>
-        <button onclick="admDeleteExpense('${escapeHtml(e.id)}')" class="text-slate-500 hover:text-rose-400 text-xs px-1.5 py-1">✕</button>
+        <span class="font-extrabold tabular-nums text-rose-600 text-xs sm:text-sm">৳ ${fmtMoney(e.amount)}</span>
+        <button onclick="admDeleteExpense('${escapeHtml(e.id)}')" class="text-slate-400 hover:text-rose-600 text-xs px-1.5 py-1">✕</button>
       </div>
     </div>`;
   }).join('');
@@ -2265,12 +2288,12 @@ function renderAdminBibidh(stats) {
   const expList = document.getElementById('adm-bibidh-exp-list');
   if (expList) {
     expList.innerHTML = stats.monthBibExp.length === 0
-      ? `<p class="text-slate-400 text-center py-2">এই মাসে কোনো বিবিধ খরচ নেই।</p>`
+      ? `<p class="text-slate-500 text-center py-2">এই মাসে কোনো বিবিধ খরচ নেই।</p>`
       : stats.monthBibExp.map((b, i) => `
         <div class="flex items-center justify-between p-2.5 card-soft rounded-xl">
-          <div><span class="text-slate-500 mr-1">${toBnNum(i + 1)}.</span><strong class="text-white">${escapeHtml(b.desc)}</strong> <span class="text-[10px] text-slate-400">(${escapeHtml(b.date)})</span></div>
-          <div class="flex items-center gap-2"><span class="font-bold tabular-nums text-rose-400">৳ ${fmtMoney(b.amount)}</span>
-          <button onclick="admDeleteBibidhExp('${escapeHtml(b.id)}')" class="text-slate-500 hover:text-rose-400 px-1">✕</button></div>
+          <div><span class="text-slate-400 mr-1">${toBnNum(i + 1)}.</span><strong class="text-slate-900">${escapeHtml(b.desc)}</strong> <span class="text-[10px] text-slate-500">(${escapeHtml(b.date)})</span></div>
+          <div class="flex items-center gap-2"><span class="font-extrabold tabular-nums text-rose-600">৳ ${fmtMoney(b.amount)}</span>
+          <button onclick="admDeleteBibidhExp('${escapeHtml(b.id)}')" class="text-slate-400 hover:text-rose-600 px-1">✕</button></div>
         </div>`).join('');
   }
 
@@ -2281,17 +2304,17 @@ function renderAdminBibidh(stats) {
       const paid = s.bibidhPaid;
       const due = s.bibidhDue;
       const ratio = perPerson > 0 ? paid / perPerson : 1;
-      const dotCls = ratio >= 0.85 ? 'bg-emerald-400' : ratio >= 0.65 ? 'bg-amber-400' : 'bg-rose-500';
+      const dotCls = ratio >= 0.85 ? 'bg-emerald-500' : ratio >= 0.65 ? 'bg-amber-400' : 'bg-rose-500';
       const dueTxt = due === 0
-        ? `<span class="text-emerald-400 font-semibold">পরিশোধ ✓</span>`
-        : `<span class="${ratio < 0.65 ? 'text-rose-400' : 'text-amber-300'} font-semibold tabular-nums">৳ ${fmtMoney(due)}</span>`;
+        ? `<span class="text-emerald-700 font-bold">পরিশোধ ✓</span>`
+        : `<span class="${ratio < 0.65 ? 'text-rose-600' : 'text-amber-700'} font-bold tabular-nums">৳ ${fmtMoney(due)}</span>`;
       return `<tr>
         <td class="p-2.5 text-center font-bold text-slate-400">${toBnNum(idx + 1)}</td>
         <td class="p-2.5"><div class="flex items-center gap-2">
           <span class="relative flex h-2.5 w-2.5 shrink-0"><span class="status-dot-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${dotCls}"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 ${dotCls}"></span></span>
-          <span class="font-semibold text-white">${escapeHtml(m.name)}</span>
+          <span class="font-bold text-slate-900">${escapeHtml(m.name)}</span>
         </div></td>
-        <td class="p-2.5 text-right text-emerald-400 font-semibold tabular-nums">৳ ${fmtMoney(paid)}</td>
+        <td class="p-2.5 text-right text-emerald-700 font-bold tabular-nums">৳ ${fmtMoney(paid)}</td>
         <td class="p-2.5 text-right">${dueTxt}</td>
       </tr>`;
     }).join('');
@@ -2301,14 +2324,14 @@ function renderAdminBibidh(stats) {
   if (depList) {
     depList.innerHTML = stats.monthBibDep.length === 0
       ? ''
-      : `<p class="text-[11px] text-slate-400 pt-1">বিবিধ জমার তালিকা:</p>` + stats.monthBibDep.slice(0, 15).map(d => {
+      : `<p class="text-[11px] text-slate-500 font-semibold pt-1">বিবিধ জমার তালিকা:</p>` + stats.monthBibDep.slice(0, 15).map(d => {
         const mem = state.members.find(m => m.id === d.memberId);
         return `
           <div class="flex items-center justify-between p-2 card-soft rounded-xl">
-            <span class="text-slate-200">${escapeHtml(mem ? mem.name : 'অজানা')} <span class="text-[10px] text-slate-400">(${escapeHtml(d.date)})</span></span>
+            <span class="text-slate-800 font-medium">${escapeHtml(mem ? mem.name : 'অজানা')} <span class="text-[10px] text-slate-500">(${escapeHtml(d.date)})</span></span>
             <div class="flex items-center gap-2">
-              <span class="text-emerald-400 font-bold tabular-nums">+৳${fmtMoney(d.amount)}</span>
-              <button onclick="admDeleteBibidhDep('${escapeHtml(d.id)}')" class="text-slate-500 hover:text-rose-400 px-1">✕</button>
+              <span class="text-emerald-700 font-extrabold tabular-nums">+৳${fmtMoney(d.amount)}</span>
+              <button onclick="admDeleteBibidhDep('${escapeHtml(d.id)}')" class="text-slate-400 hover:text-rose-600 px-1">✕</button>
             </div>
           </div>
         `;
@@ -2344,25 +2367,25 @@ function renderAdminMemberManager() {
     <div class="card-soft rounded-2xl p-3 space-y-2">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p class="font-bold text-white">${toBnNum(idx + 1)}. ${escapeHtml(m.name)} ${m.isAdmin ? '<span class="text-[10px] bg-amber-500/15 text-amber-300 border border-amber-500/30 px-1.5 py-0.5 rounded ml-1">ম্যানেজার</span>' : ''}</p>
-          <p class="text-[11px] text-slate-400 tabular-nums">${escapeHtml(m.phone || 'ফোন নেই')} • পিন: <strong class="text-slate-200">${escapeHtml(m.pin || '—')}</strong></p>
+          <p class="font-bold text-slate-900">${toBnNum(idx + 1)}. ${escapeHtml(m.name)} ${m.isAdmin ? '<span class="text-[10px] bg-amber-100 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded ml-1">ম্যানেজার</span>' : ''}</p>
+          <p class="text-[11px] text-slate-500 tabular-nums">${escapeHtml(m.phone || 'ফোন নেই')} • পিন: <strong class="text-slate-800">${escapeHtml(m.pin || '—')}</strong></p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <div class="flex items-center gap-1">
-            <label class="text-[10px] text-violet-300">নির্ধারিত (৳):</label>
-            <input type="number" min="0" step="100" value="${getMemberMonthlyFee(m)}" onchange="admUpdateMemberMonthlyFee('${escapeHtml(m.id)}', this.value)" class="w-20 bg-slate-900 border border-violet-500/40 text-violet-200 rounded-lg px-2 py-1 text-[11px] text-right tabular-nums">
+            <label class="text-[10px] text-violet-700 font-semibold">নির্ধারিত (৳):</label>
+            <input type="number" min="0" step="100" value="${getMemberMonthlyFee(m)}" onchange="admUpdateMemberMonthlyFee('${escapeHtml(m.id)}', this.value)" class="w-20 inp-clean text-violet-800 font-bold rounded-lg px-2 py-1 text-[11px] text-right tabular-nums">
           </div>
           <div class="flex items-center gap-1">
-            <label class="text-[10px] text-slate-400">জয়েন:</label>
-            <input type="date" value="${escapeHtml(m.joinedDate || getTodayStr())}" onchange="admUpdateMemberJoinDate('${escapeHtml(m.id)}', this.value)" class="bg-slate-900 border border-slate-700 text-slate-200 rounded-lg px-2 py-1 text-[11px]">
+            <label class="text-[10px] text-slate-500">জয়েন:</label>
+            <input type="date" value="${escapeHtml(m.joinedDate || getTodayStr())}" onchange="admUpdateMemberJoinDate('${escapeHtml(m.id)}', this.value)" class="inp-clean rounded-lg px-2 py-1 text-[11px]">
           </div>
         </div>
       </div>
       <div class="flex flex-wrap gap-1.5 text-[11px]">
-        <button type="button" onclick="admResetMemberPin('${escapeHtml(m.id)}')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-2.5 py-1 rounded-lg">পিন পরিবর্তন</button>
-        <button type="button" onclick="admUnlockMemberDevice('${escapeHtml(m.id)}')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-teal-300 px-2.5 py-1 rounded-lg">ডিভাইস আনলক</button>
-        <button type="button" onclick="admToggleMemberRole('${escapeHtml(m.id)}')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 px-2.5 py-1 rounded-lg">${m.isAdmin ? 'সদস্য বানান' : 'ম্যানেজার বানান'}</button>
-        <button type="button" onclick="admRemoveMember('${escapeHtml(m.id)}')" class="bg-rose-950/60 hover:bg-rose-900 border border-rose-800/50 text-rose-300 px-2.5 py-1 rounded-lg ml-auto">মুছুন</button>
+        <button type="button" onclick="admResetMemberPin('${escapeHtml(m.id)}')" class="bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 px-2.5 py-1 rounded-lg font-semibold">পিন পরিবর্তন</button>
+        <button type="button" onclick="admUnlockMemberDevice('${escapeHtml(m.id)}')" class="bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 px-2.5 py-1 rounded-lg font-semibold">ডিভাইস আনলক</button>
+        <button type="button" onclick="admToggleMemberRole('${escapeHtml(m.id)}')" class="bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 px-2.5 py-1 rounded-lg font-semibold">${m.isAdmin ? 'সদস্য বানান' : 'ম্যানেজার বানান'}</button>
+        <button type="button" onclick="admRemoveMember('${escapeHtml(m.id)}')" class="bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 px-2.5 py-1 rounded-lg font-semibold ml-auto">মুছুন</button>
       </div>
     </div>
   `).join('');
@@ -2509,13 +2532,13 @@ function openAdminDepositModal(memberId) {
   const list = document.getElementById('adm-dep-modal-list');
   const memberDeposits = state.deposits.filter(d => d.memberId === memberId && (d.date || '').startsWith(state.selectedMonth));
   if (memberDeposits.length === 0) {
-    list.innerHTML = `<p class="text-slate-400 text-center py-4">এই মাসে কোনো কিস্তি জমা নেই।</p>`;
+    list.innerHTML = `<p class="text-slate-500 text-center py-4">এই মাসে কোনো কিস্তি জমা নেই।</p>`;
   } else {
     list.innerHTML = memberDeposits.map(d => `
       <div class="flex items-center justify-between p-2.5 card-soft rounded-xl">
-        <span class="text-slate-300 font-medium">${escapeHtml(d.date)}</span>
-        <div class="flex items-center gap-2"><span class="font-bold tabular-nums text-emerald-400">+ ৳ ${fmtMoney(d.amount)}</span>
-        <button onclick="admDeleteDeposit('${escapeHtml(d.id)}','${escapeHtml(memberId)}')" class="text-slate-500 hover:text-rose-400 px-1.5">✕</button></div>
+        <span class="text-slate-700 font-semibold">${escapeHtml(d.date)}</span>
+        <div class="flex items-center gap-2"><span class="font-extrabold tabular-nums text-emerald-700">+ ৳ ${fmtMoney(d.amount)}</span>
+        <button onclick="admDeleteDeposit('${escapeHtml(d.id)}','${escapeHtml(memberId)}')" class="text-slate-400 hover:text-rose-600 px-1.5">✕</button></div>
       </div>`).join('');
   }
   document.getElementById('adm-deposit-modal').classList.remove('hidden');
@@ -2546,46 +2569,46 @@ function openMemberDetailModal(memberId) {
   const body = document.getElementById('adm-detail-body');
   body.innerHTML = `
     <div class="grid grid-cols-2 gap-2.5 text-center">
-      <div class="card-soft p-3 rounded-2xl">
-        <p class="text-[10px] text-slate-400">মিল নিছে</p>
-        <p class="text-base font-extrabold text-emerald-400 tabular-nums">${fmtMeal(s.meals)} টি</p>
-        <p class="text-[10px] text-slate-400">দু: ${fmtMeal(s.lunchMeals)} • রা: ${fmtMeal(s.dinnerMeals)} • মে: ${s.guestMeals}</p>
+      <div class="pastel-mint p-3 rounded-2xl">
+        <p class="text-[10px] text-slate-600">মিল নিছে</p>
+        <p class="text-base font-extrabold text-[#0f3d2e] tabular-nums">${fmtMeal(s.meals)} টি</p>
+        <p class="text-[10px] text-slate-500">দু: ${fmtMeal(s.lunchMeals)} • রা: ${fmtMeal(s.dinnerMeals)} • মে: ${s.guestMeals}</p>
       </div>
-      <div class="card-soft p-3 rounded-2xl">
-        <p class="text-[10px] text-slate-400">মিল নেয় নাই (বন্ধ)</p>
-        <p class="text-base font-extrabold text-rose-400 tabular-nums">${fmtMeal(s.missedMeals)} টি</p>
-        <p class="text-[10px] text-slate-400">সম্ভাব্য: ${s.possibleMeals} বেলা</p>
+      <div class="pastel-pink p-3 rounded-2xl">
+        <p class="text-[10px] text-slate-600">মিল নেয় নাই (বন্ধ)</p>
+        <p class="text-base font-extrabold text-rose-700 tabular-nums">${fmtMeal(s.missedMeals)} টি</p>
+        <p class="text-[10px] text-slate-500">সম্ভাব্য: ${s.possibleMeals} বেলা</p>
       </div>
-      <div class="card-soft p-3 rounded-2xl">
-        <p class="text-[10px] text-slate-400">বাজার করেছে (${toBnNum(s.bazaarCount)} বার)</p>
-        <p class="text-base font-extrabold text-amber-300 tabular-nums">৳ ${fmtMoney(s.bazaarAmount)}</p>
+      <div class="pastel-peach p-3 rounded-2xl">
+        <p class="text-[10px] text-slate-600">বাজার করেছে (${toBnNum(s.bazaarCount)} বার)</p>
+        <p class="text-base font-extrabold text-amber-800 tabular-nums">৳ ${fmtMoney(s.bazaarAmount)}</p>
       </div>
-      <div class="card-soft p-3 rounded-2xl">
-        <p class="text-[10px] text-slate-400">জমা ও ব্যালেন্স</p>
-        <p class="text-sm font-bold text-emerald-400 tabular-nums">জমা: ৳${fmtMoney(s.deposit)}</p>
-        <p class="text-[11px] font-bold ${s.balance >= 0 ? 'text-emerald-300' : 'text-rose-400'} tabular-nums">${balTxt}</p>
+      <div class="pastel-blue p-3 rounded-2xl">
+        <p class="text-[10px] text-slate-600">জমা ও ব্যালেন্স</p>
+        <p class="text-sm font-bold text-emerald-700 tabular-nums">জমা: ৳${fmtMoney(s.deposit)}</p>
+        <p class="text-[11px] font-extrabold ${s.balance >= 0 ? 'text-emerald-700' : 'text-rose-600'} tabular-nums">${balTxt}</p>
       </div>
     </div>
 
     <div class="space-y-1.5">
-      <p class="font-bold text-white">কিস্তি জমার তালিকা (${toBnNum(memberDeps.length)})</p>
-      ${memberDeps.length === 0 ? `<p class="text-slate-400">কোনো জমা নেই</p>` : memberDeps.map(d => `
+      <p class="font-bold text-slate-900">কিস্তি জমার তালিকা (${toBnNum(memberDeps.length)})</p>
+      ${memberDeps.length === 0 ? `<p class="text-slate-500">কোনো জমা নেই</p>` : memberDeps.map(d => `
         <div class="flex items-center justify-between p-2 card-soft rounded-xl">
-          <span class="text-slate-300 tabular-nums">${escapeHtml(d.date)}</span>
-          <span class="font-bold text-emerald-400 tabular-nums">+ ৳${fmtMoney(d.amount)}</span>
+          <span class="text-slate-700 tabular-nums">${escapeHtml(d.date)}</span>
+          <span class="font-extrabold text-emerald-700 tabular-nums">+ ৳${fmtMoney(d.amount)}</span>
         </div>
       `).join('')}
     </div>
 
     <div class="space-y-1.5">
-      <p class="font-bold text-white">বাজার খরচের তালিকা (${toBnNum(memberExps.length)})</p>
-      ${memberExps.length === 0 ? `<p class="text-slate-400">কোনো বাজার খরচ নেই</p>` : memberExps.map(e => `
+      <p class="font-bold text-slate-900">বাজার খরচের তালিকা (${toBnNum(memberExps.length)})</p>
+      ${memberExps.length === 0 ? `<p class="text-slate-500">কোনো বাজার খরচ নেই</p>` : memberExps.map(e => `
         <div class="p-2 card-soft rounded-xl space-y-1">
           <div class="flex items-center justify-between">
-            <span class="text-slate-400 tabular-nums">${escapeHtml(e.date)}</span>
-            <span class="font-bold text-rose-400 tabular-nums">৳${fmtMoney(e.amount)}</span>
+            <span class="text-slate-500 tabular-nums">${escapeHtml(e.date)}</span>
+            <span class="font-extrabold text-rose-600 tabular-nums">৳${fmtMoney(e.amount)}</span>
           </div>
-          <p class="text-slate-200">${escapeHtml(e.desc)}</p>
+          <p class="text-slate-800 font-medium">${escapeHtml(e.desc)}</p>
         </div>
       `).join('')}
     </div>
