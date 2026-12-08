@@ -345,53 +345,53 @@
       <!-- ============================================== -->
       <section id="view-dashboard" class="space-y-4 tab-animate">
 
-        <!-- FOREST GREEN HERO CARD -->
-        <div class="hero-forest rounded-3xl p-4 sm:p-5 text-white space-y-4">
+        <!-- COMPACT HERO CARD -->
+        <div class="hero-forest rounded-2xl p-3.5 text-white space-y-2.5">
           <div class="flex items-start justify-between gap-2">
-            <div>
-              <p class="text-xs text-emerald-200/80 font-medium">আসসালামু আলাইকুম, <span id="personalWelcomeTitle" class="text-white font-bold">স্বাগতম</span></p>
-              <p id="dash-fee-label" class="text-[11px] text-emerald-200/80 mt-0.5">মাসিক নির্ধারিত ৪,০০০ টাকা থেকে আপনার অবস্থা</p>
-              <p id="my-stat-due" class="text-2xl sm:text-3xl font-extrabold tabular-nums text-white mt-1">বাকি: ৳ ৪,০০০</p>
+            <div class="min-w-0">
+              <p class="text-[11px] text-emerald-200/85 font-medium truncate">আসসালামু আলাইকুম, <span id="personalWelcomeTitle" class="text-white font-bold">স্বাগতম</span></p>
+              <p id="dash-fee-label" class="text-[10px] text-emerald-200/75">মাসিক নির্ধারিত ৪,০০০ টাকা থেকে আপনার অবস্থা</p>
+              <p id="my-stat-due" class="text-lg sm:text-xl font-extrabold tabular-nums text-white mt-0.5 leading-tight">বাকি: ৳ ৪,০০০</p>
             </div>
-            <span id="dash-month-badge" class="text-[11px] font-bold bg-white/15 text-[#d4f86b] px-3 py-1 rounded-full border border-white/15 shrink-0">চলতি মাস</span>
+            <span id="dash-month-badge" class="text-[10px] font-bold bg-white/15 text-[#d4f86b] px-2.5 py-0.5 rounded-full border border-white/15 shrink-0">চলতি মাস</span>
           </div>
 
-          <!-- Progress Signal inside Hero -->
-          <div id="dash-deposit-signal-card" class="bg-white/10 border border-white/15 rounded-2xl p-3 space-y-2">
-            <div class="flex items-center justify-between gap-2 text-xs">
-              <div class="flex items-center gap-2">
-                <span class="relative flex h-3 w-3 shrink-0">
+          <!-- Compact Progress Signal -->
+          <div id="dash-deposit-signal-card" class="bg-white/10 border border-white/15 rounded-xl px-2.5 py-2 space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-[11px]">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="relative flex h-2.5 w-2.5 shrink-0">
                   <span id="dash-signal-ping" class="status-dot-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span id="dash-signal-dot" class="relative inline-flex rounded-full h-3 w-3 bg-emerald-400"></span>
+                  <span id="dash-signal-dot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
                 </span>
-                <span id="dash-deposit-submsg" class="text-emerald-100 tabular-nums font-medium">মোট জমা: ৳ ০ / ৳ ৪,০০০</span>
+                <span id="dash-deposit-submsg" class="text-emerald-100 tabular-nums font-medium truncate">মোট জমা: ৳ ০ / ৳ ৪,০০০</span>
               </div>
-              <span id="dash-signal-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/15 text-white">জমা হয়নি</span>
+              <span id="dash-signal-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/15 text-white shrink-0">জমা হয়নি</span>
             </div>
             <div class="flex items-center gap-2">
-              <div class="flex-1 h-2 bg-black/25 rounded-full overflow-hidden">
+              <div class="flex-1 h-1.5 bg-black/25 rounded-full overflow-hidden">
                 <div id="dash-deposit-progress" class="h-full rounded-full transition-all duration-500 progress-shimmer" style="width: 0%"></div>
               </div>
-              <span id="dash-deposit-pct" class="text-[11px] font-bold text-[#d4f86b] tabular-nums">0%</span>
+              <span id="dash-deposit-pct" class="text-[10px] font-bold text-[#d4f86b] tabular-nums">0%</span>
             </div>
           </div>
 
-          <!-- Two Inner Translucent Stat Boxes -->
-          <div class="grid grid-cols-2 gap-2.5">
-            <div class="bg-white/10 border border-white/10 rounded-2xl p-3">
-              <p class="text-[11px] text-emerald-200/80">মাসিক নির্ধারিত</p>
-              <p id="my-stat-target-fee" class="text-lg font-extrabold tabular-nums text-white mt-0.5">৳ ৪,০০০</p>
+          <!-- Compact Two Inner Stat Boxes -->
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-white/10 border border-white/10 rounded-xl px-3 py-1.5 flex items-center justify-between gap-1">
+              <span class="text-[10px] text-emerald-200/85">নির্ধারিত</span>
+              <span id="my-stat-target-fee" class="text-sm font-extrabold tabular-nums text-white">৳ ৪,০০০</span>
             </div>
-            <div class="bg-white/10 border border-white/10 rounded-2xl p-3">
-              <p class="text-[11px] text-emerald-200/80">আপনার জমা</p>
-              <p id="my-stat-deposit" class="text-lg font-extrabold tabular-nums text-[#d4f86b] mt-0.5">৳ ০</p>
+            <div class="bg-white/10 border border-white/10 rounded-xl px-3 py-1.5 flex items-center justify-between gap-1">
+              <span class="text-[10px] text-emerald-200/85">আপনার জমা</span>
+              <span id="my-stat-deposit" class="text-sm font-extrabold tabular-nums text-[#d4f86b]">৳ ০</span>
             </div>
           </div>
 
-          <!-- Two Pill Action Buttons -->
-          <div class="grid grid-cols-2 gap-2.5">
-            <button onclick="switchTab('meals')" class="bg-white/15 hover:bg-white/20 text-white font-semibold py-2.5 px-3 rounded-full text-xs sm:text-sm transition active:scale-95">হাজিরা খাতা</button>
-            <button onclick="switchTab('expenses')" class="bg-[#d4f86b] hover:bg-[#c8f055] text-[#0f3d2e] font-extrabold py-2.5 px-3 rounded-full text-xs sm:text-sm transition active:scale-95 shadow-md">+ বাজার খরচ যোগ</button>
+          <!-- Compact Pill Action Buttons -->
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="switchTab('meals')" class="bg-white/15 hover:bg-white/20 text-white font-semibold py-2 px-3 rounded-full text-xs transition active:scale-95">হাজিরা খাতা</button>
+            <button onclick="switchTab('expenses')" class="bg-[#d4f86b] hover:bg-[#c8f055] text-[#0f3d2e] font-extrabold py-2 px-3 rounded-full text-xs transition active:scale-95 shadow">+ বাজার খরচ যোগ</button>
           </div>
         </div>
 
