@@ -779,13 +779,16 @@
                   <h3 class="text-sm sm:text-base font-extrabold text-slate-900">সম্পূর্ণ সদস্য চার্ট টেবিল</h3>
                   <p class="text-[11px] text-slate-500">যেকোনো সদস্যে ট্যাপ করলে তার বিস্তারিত হিসাব দেখাবে</p>
                 </div>
-                <select id="adm-chart-sort" onchange="renderAdminOverviewChart(calculateStats())" class="inp-clean rounded-xl px-2.5 py-1.5 text-[11px] font-semibold">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span id="adm-table-total-bibidh" class="text-[11px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 px-2.5 py-1 rounded-xl tabular-nums">মোট বিবিধ: ৳ ০</span>
+                  <select id="adm-chart-sort" onchange="renderAdminOverviewChart(calculateStats())" class="inp-clean rounded-xl px-2.5 py-1.5 text-[11px] font-semibold">
                   <option value="serial">সিরিয়াল অনুযায়ী</option>
                   <option value="taken_desc">বেশি মিল নিয়েছে</option>
                   <option value="missed_desc">বেশি মিল নেয় নাই</option>
                   <option value="bazaar_desc">বেশি বাজার করেছে</option>
                   <option value="balance_asc">বাকি বেশি (ব্যালেন্স)</option>
                 </select>
+                </div>
               </div>
 
               <div class="overflow-x-auto rounded-2xl border border-slate-200">

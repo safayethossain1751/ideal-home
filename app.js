@@ -1980,6 +1980,11 @@ function renderAdminOverviewChart(stats) {
     `;
   }).join('');
 
+  const tblBibEl = document.getElementById('adm-table-total-bibidh');
+  if (tblBibEl) {
+    tblBibEl.textContent = `মোট বিবিধ: ৳ ${fmtMoney(stats.totalBibExp)} (÷${toBnNum(stats.bibDiv)} = ৳${fmtMoney(stats.bibidhPerPerson)}/জন)`;
+  }
+
   const netTot = stats.totalDeposit - stats.totalExpense;
   const totalBibPaid = memberList.reduce((a, c) => a + (c.bibidhPaid || 0), 0);
   tfoot.innerHTML = `
@@ -1989,7 +1994,10 @@ function renderAdminOverviewChart(stats) {
       <td class="p-2.5 text-center text-[#0f3d2e] tabular-nums">${fmtMeal(stats.totalMeals)}</td>
       <td class="p-2.5 text-center text-rose-600 tabular-nums">${fmtMeal(stats.totalMissedMeals)}</td>
       <td class="p-2.5 text-right text-amber-700 tabular-nums">৳${fmtMoney(stats.totalExpense)}</td>
-      <td class="p-2.5 text-right text-indigo-700 tabular-nums">৳${fmtMoney(totalBibPaid)}</td>
+      <td class="p-2.5 text-right text-indigo-700 tabular-nums">
+        <div>মোট: ৳${fmtMoney(stats.totalBibExp)}</div>
+        <div class="text-[9px] text-slate-500 font-semibold">জমা: ৳${fmtMoney(totalBibPaid)}</div>
+      </td>
       <td class="p-2.5 text-right text-emerald-700 tabular-nums">৳${fmtMoney(stats.totalDeposit)}</td>
       <td class="p-2.5 text-right text-slate-700 tabular-nums">৳${fmtMoney(stats.totalExpense)}</td>
       <td class="p-2.5 text-right tabular-nums ${netTot >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${netTot >= 0 ? '+' : '-'}৳${fmtMoney(Math.abs(netTot))}</td>
