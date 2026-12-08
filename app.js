@@ -81,6 +81,14 @@ function getMonthlyFee() {
   return v >= 500 ? v : DEFAULT_MONTHLY_FEE;
 }
 
+function getMemberMonthlyFee(member) {
+  if (member && member.monthlyFee !== undefined && member.monthlyFee !== null && member.monthlyFee !== '') {
+    const v = parseInt(member.monthlyFee, 10);
+    if (!isNaN(v) && v >= 0) return v;
+  }
+  return getMonthlyFee();
+}
+
 function getBibidhDivisor() {
   const v = parseInt(state.settings?.bibidhDivisor, 10);
   return v >= 1 ? v : DEFAULT_BIBIDH_DIVISOR;
@@ -1176,9 +1184,21 @@ function getRateZone(rate) {
   return { cls: 'rate-anim-red', label: 'বেশি (সতর্ক)' };
 }
 
-function getDepositSignal(deposit) {
-  const fee = getMonthlyFee();
+function getDepositSignal(deposit, customFee) {
+  const fee = (customFee !== undefined && customFee !== null) ? Number(customFee) : getMonthlyFee();
   const due = Math.max(0, fee - deposit);
+  if (fee <= 0) {
+    return {
+      cls: 'rate-anim-green',
+      dot: 'bg-emerald-400',
+      ping: 'status-dot-ping bg-emerald-400',
+      bar: 'bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500',
+      badgeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+      badgeText: 'সবুজ বাতি • নির্ধারিত নেই',
+      dueText: `জমা: ৳ ${fmtMoney(deposit)} ✓`,
+      shortLabel: 'সবুজ'
+    };
+  }
   const pct = fee > 0 ? (deposit / fee) : 0;
   if (pct >= 0.875) {
     return {
@@ -1219,8 +1239,6 @@ function getDepositSignal(deposit) {
 function renderAll() {
   if (!currentLoggedInUser) return;
   const stats = calculateStats();
-  const hdrRate = document.getElementById('header-live-rate');
-  if (hdrRate) hdrRate.textContent = `রেট: ৳${stats.mealRate.toFixed(1)}`;
   renderPersonalDashboard(stats);
   renderMonthlyHajiraKhata();
   renderMyExpenses(stats);
@@ -1228,8 +1246,8 @@ function renderAll() {
 }
 
 function renderPersonalDashboard(stats) {
-  const fee = getMonthlyFee();
-  const s = stats.memberStats[currentLoggedInUser.id] || { meals: 0, missedMeals: 0, deposit: 0, cost: 0, balance: 0, bibidhPaid: 0, bibidhDue: 0 };
+  const fee = getMemberMonthlyFee(currentLoggedInUser);
+  const s = stats.memberStats[currentLoggedInUser.id] || { meals: 0, missedMeals: 0, deposit: 0, bibidhPaid: 0, bibidhDue: 0 };
   const myBazaarTotal = stats.monthExpenses.filter(e => e.memberId === currentLoggedInUser.id).reduce((a, c) => a + c.amount, 0);
 
   const myBzEl = document.getElementById('dash-my-bazaar');
@@ -1242,25 +1260,10 @@ function renderPersonalDashboard(stats) {
   document.getElementById('personalWelcomeTitle').textContent = currentLoggedInUser.name;
   document.getElementById('dash-month-badge').textContent = formatMonthBn(stats.ym);
   document.getElementById('dash-fee-label').textContent = `মাসিক নির্ধারিত ${fmtMoney(fee)} টাকা থেকে আপনার অবস্থা`;
-  document.getElementById('my-stat-fee-sub').textContent = `লক্ষ্য: ৳${fmtMoney(fee)}`;
+  document.getElementById('my-stat-target-fee').textContent = `৳ ${fmtMoney(fee)}`;
   document.getElementById('my-stat-deposit').textContent = `৳ ${fmtMoney(s.deposit)}`;
   document.getElementById('my-stat-meals').textContent = `${fmtMeal(s.meals)} টি`;
   document.getElementById('my-stat-missed').textContent = `নেয় নাই: ${fmtMeal(s.missedMeals)}`;
-
-  document.getElementById('my-stat-rate').textContent = `৳ ${stats.mealRate.toFixed(2)}`;
-  document.getElementById('my-stat-cost').textContent = `মিল খরচ: ৳ ${fmtMoney(s.cost)}`;
-
-  const balEl = document.getElementById('my-stat-balance');
-  const balSub = document.getElementById('my-stat-balance-sub');
-  if (s.balance >= 0) {
-    balEl.textContent = `+৳ ${fmtMoney(s.balance)}`;
-    balEl.className = 'text-base sm:text-lg font-bold tabular-nums text-emerald-400 mt-0.5';
-    balSub.textContent = 'আপনি পাবেন';
-  } else {
-    balEl.textContent = `-৳ ${fmtMoney(Math.abs(s.balance))}`;
-    balEl.className = 'text-base sm:text-lg font-bold tabular-nums text-rose-400 mt-0.5';
-    balSub.textContent = 'আপনাকে দিতে হবে';
-  }
 
   document.getElementById('dash-bib-share').textContent = `৳${fmtMoney(stats.bibidhPerPerson)}`;
   document.getElementById('dash-bib-paid').textContent = `৳${fmtMoney(s.bibidhPaid)}`;
@@ -1273,8 +1276,8 @@ function renderPersonalDashboard(stats) {
     bibDueEl.className = 'font-semibold text-amber-300';
   }
 
-  const sig = getDepositSignal(s.deposit);
-  const pct = Math.min(100, Math.round((s.deposit / fee) * 100));
+  const sig = getDepositSignal(s.deposit, fee);
+  const pct = fee > 0 ? Math.min(100, Math.round((s.deposit / fee) * 100)) : 100;
 
   document.getElementById('dash-deposit-signal-card').className = `${sig.cls} rounded-2xl p-4 space-y-3 transition-all`;
   document.getElementById('dash-signal-dot').className = `relative inline-flex rounded-full h-4 w-4 ${sig.dot}`;
@@ -1701,8 +1704,8 @@ function renderAdminSection(stats) {
   const div = getBibidhDivisor();
   const ledgerTitle = document.getElementById('adm-ledger-title');
   const ledgerDueCol = document.getElementById('adm-ledger-due-col');
-  if (ledgerTitle) ledgerTitle.textContent = `সদস্যদের সিরিয়াল হিসাব (${fmtMoney(fee)}৳ অনুযায়ী)`;
-  if (ledgerDueCol) ledgerDueCol.textContent = `বাকি (${fmtMoney(fee)})`;
+  if (ledgerTitle) ledgerTitle.textContent = `সদস্যদের সিরিয়াল হিসাব (ডিফল্ট ৳${fmtMoney(fee)} • ব্যক্তিগত কিস্তি নিয়ন্ত্রণ)`;
+  if (ledgerDueCol) ledgerDueCol.textContent = 'নির্ধারিত';
 
   const cfgFee = document.getElementById('cfg-monthly-fee');
   const cfgDiv = document.getElementById('cfg-bibidh-div');
@@ -1885,7 +1888,9 @@ function renderAdminOverviewChart(stats) {
   else if (sortMode === 'balance_asc') sortedTable.sort((a, b) => a.balance - b.balance);
 
   tbody.innerHTML = sortedTable.map(s => {
-    const sig = getDepositSignal(s.deposit);
+    const memObj = state.members.find(x => x.id === s.id);
+    const memFee = getMemberMonthlyFee(memObj);
+    const sig = getDepositSignal(s.deposit, memFee);
     const balBadge = s.balance >= 0
       ? `<span class="text-emerald-400 font-bold tabular-nums">+৳${fmtMoney(s.balance)}</span>`
       : `<span class="text-rose-400 font-bold tabular-nums">-৳${fmtMoney(Math.abs(s.balance))}</span>`;
@@ -1943,12 +1948,12 @@ function renderAdminOverviewChart(stats) {
 // SUB-TAB 2: DEPOSIT LEDGER & RECENT DEPOSITS
 // ============================================================
 function renderAdminDepositLedger(stats) {
-  const fee = getMonthlyFee();
   const tbody = document.getElementById('adm-summary-tbody');
   if (tbody) {
     tbody.innerHTML = state.members.map((m, idx) => {
       const s = stats.memberStats[m.id] || { meals: 0, deposit: 0, cost: 0, balance: 0 };
-      const sig = getDepositSignal(s.deposit);
+      const fee = getMemberMonthlyFee(m);
+      const sig = getDepositSignal(s.deposit, fee);
       const due = Math.max(0, fee - s.deposit);
       const dueBadge = due === 0
         ? `<span class="text-emerald-400 font-semibold tabular-nums">পূর্ণ ✓</span>`
@@ -1970,6 +1975,12 @@ function renderAdminDepositLedger(stats) {
               ${m.phone ? `<div class="text-[10px] text-slate-500">${escapeHtml(m.phone)}</div>` : ''}
             </div>
           </div>
+        </td>
+        <td class="p-2.5 text-right tabular-nums">
+          <button type="button" onclick="event.stopPropagation(); admEditMemberFeePrompt('${escapeHtml(m.id)}')" title="নির্ধারিত কিস্তি পরিবর্তন করুন" class="inline-flex items-center gap-1 bg-violet-500/15 hover:bg-violet-500/30 border border-violet-500/30 text-violet-200 px-2 py-0.5 rounded-lg text-[11px] font-semibold transition">
+            <span>৳${fmtMoney(fee)}</span>
+            <span class="text-[10px] text-violet-300">✎</span>
+          </button>
         </td>
         <td class="p-2.5 text-right text-emerald-400 font-semibold tabular-nums">৳${fmtMoney(s.deposit)}</td>
         <td class="p-2.5 text-right">${dueBadge}</td>
@@ -2336,9 +2347,15 @@ function renderAdminMemberManager() {
           <p class="font-bold text-white">${toBnNum(idx + 1)}. ${escapeHtml(m.name)} ${m.isAdmin ? '<span class="text-[10px] bg-amber-500/15 text-amber-300 border border-amber-500/30 px-1.5 py-0.5 rounded ml-1">ম্যানেজার</span>' : ''}</p>
           <p class="text-[11px] text-slate-400 tabular-nums">${escapeHtml(m.phone || 'ফোন নেই')} • পিন: <strong class="text-slate-200">${escapeHtml(m.pin || '—')}</strong></p>
         </div>
-        <div class="flex items-center gap-1.5">
-          <label class="text-[10px] text-slate-400">জয়েন:</label>
-          <input type="date" value="${escapeHtml(m.joinedDate || getTodayStr())}" onchange="admUpdateMemberJoinDate('${escapeHtml(m.id)}', this.value)" class="bg-slate-900 border border-slate-700 text-slate-200 rounded-lg px-2 py-1 text-[11px]">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1">
+            <label class="text-[10px] text-violet-300">নির্ধারিত (৳):</label>
+            <input type="number" min="0" step="100" value="${getMemberMonthlyFee(m)}" onchange="admUpdateMemberMonthlyFee('${escapeHtml(m.id)}', this.value)" class="w-20 bg-slate-900 border border-violet-500/40 text-violet-200 rounded-lg px-2 py-1 text-[11px] text-right tabular-nums">
+          </div>
+          <div class="flex items-center gap-1">
+            <label class="text-[10px] text-slate-400">জয়েন:</label>
+            <input type="date" value="${escapeHtml(m.joinedDate || getTodayStr())}" onchange="admUpdateMemberJoinDate('${escapeHtml(m.id)}', this.value)" class="bg-slate-900 border border-slate-700 text-slate-200 rounded-lg px-2 py-1 text-[11px]">
+          </div>
         </div>
       </div>
       <div class="flex flex-wrap gap-1.5 text-[11px]">
@@ -2349,6 +2366,27 @@ function renderAdminMemberManager() {
       </div>
     </div>
   `).join('');
+}
+
+function admUpdateMemberMonthlyFee(memberId, rawVal) {
+  if (!isAdminUnlockedInSession) return showToast('অ্যাডমিন অ্যাক্সেস প্রয়োজন', 'error');
+  const m = state.members.find(x => x.id === memberId);
+  if (!m) return;
+  const val = parseInt(rawVal, 10);
+  if (isNaN(val) || val < 0) return showToast('সঠিক টাকার পরিমাণ দিন', 'error');
+  m.monthlyFee = val;
+  saveState(); renderAll();
+  showToast(`${m.name}-এর মাসিক নির্ধারিত ৳${fmtMoney(val)} সেট হয়েছে`);
+}
+
+function admEditMemberFeePrompt(memberId) {
+  if (!isAdminUnlockedInSession) return showToast('অ্যাডমিন অ্যাক্সেস প্রয়োজন', 'error');
+  const m = state.members.find(x => x.id === memberId);
+  if (!m) return;
+  const curr = getMemberMonthlyFee(m);
+  const entered = prompt(`${m.name}-এর মাসিক নির্ধারিত কিস্তি (৳) কত হবে?`, String(curr));
+  if (entered === null) return;
+  admUpdateMemberMonthlyFee(memberId, entered);
 }
 
 function admUpdateMemberJoinDate(memberId, newDate) {

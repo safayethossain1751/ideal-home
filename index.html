@@ -28,53 +28,54 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
   <style>
     :root {
-      --bg-base: #050a0f;
-      --surface: rgba(14, 22, 36, 0.88);
-      --surface-solid: #0d1523;
-      --border-soft: rgba(148, 163, 184, 0.14);
+      --bg-base: #070815;
+      --surface: rgba(17, 22, 43, 0.88);
+      --surface-solid: #10152b;
+      --border-soft: rgba(148, 163, 184, 0.18);
     }
     body {
       font-family: 'Inter', 'Anek Bangla', system-ui, -apple-system, sans-serif;
       background-color: var(--bg-base);
       background-image:
-        radial-gradient(ellipse 65% 40% at 15% -5%, rgba(16, 185, 129, 0.13), transparent 70%),
-        radial-gradient(ellipse 55% 35% at 90% 5%, rgba(20, 184, 166, 0.10), transparent 70%),
-        radial-gradient(ellipse 50% 40% at 50% 100%, rgba(245, 158, 11, 0.06), transparent 70%);
+        radial-gradient(ellipse 65% 42% at 10% -5%, rgba(16, 185, 129, 0.20), transparent 68%),
+        radial-gradient(ellipse 58% 38% at 92% 4%, rgba(56, 189, 248, 0.16), transparent 68%),
+        radial-gradient(ellipse 55% 42% at 85% 95%, rgba(168, 85, 247, 0.15), transparent 68%),
+        radial-gradient(ellipse 50% 38% at 12% 92%, rgba(245, 158, 11, 0.10), transparent 68%);
       background-attachment: fixed;
-      color: #f1f5f9;
+      color: #f8fafc;
       letter-spacing: -0.012em;
       -webkit-tap-highlight-color: transparent;
     }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .card {
-      background: linear-gradient(165deg, rgba(16, 26, 42, 0.92), rgba(9, 15, 27, 0.96));
-      border: 1px solid var(--border-soft);
-      box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-      backdrop-filter: blur(12px);
+      background: linear-gradient(155deg, rgba(20, 27, 52, 0.90), rgba(11, 15, 31, 0.95));
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      backdrop-filter: blur(14px);
     }
     .card-soft {
-      background: rgba(7, 12, 21, 0.72);
-      border: 1px solid rgba(148, 163, 184, 0.12);
+      background: linear-gradient(160deg, rgba(13, 19, 38, 0.82), rgba(9, 13, 28, 0.88));
+      border: 1px solid rgba(148, 163, 184, 0.14);
     }
     .nav-btn {
-      color: #64748b;
+      color: #94a3b8;
       position: relative;
       transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .nav-btn.active {
       color: #34d399;
-      font-weight: 600;
-      background: linear-gradient(180deg, rgba(16, 185, 129, 0.16), rgba(16, 185, 129, 0.04));
+      font-weight: 700;
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.22), rgba(6, 182, 212, 0.08));
     }
     .nav-btn.active::after {
       content: '';
       position: absolute;
       top: 2px;
-      width: 20px;
-      height: 2.5px;
+      width: 24px;
+      height: 3px;
       border-radius: 999px;
-      background: #10b981;
-      box-shadow: 0 0 8px rgba(16, 185, 129, 0.8);
+      background: linear-gradient(90deg, #10b981, #22d3ee);
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.85);
     }
 
     .loading-screen {
@@ -284,27 +285,26 @@
   <div id="main-app" class="hidden pb-28">
 
     <!-- Top Header -->
-    <header class="bg-[#050a0f]/85 backdrop-blur-xl sticky top-0 z-40 border-b border-slate-800/70 px-3.5 sm:px-5 py-2.5">
+    <header class="bg-[#070815]/80 backdrop-blur-xl sticky top-0 z-40 border-b border-indigo-500/20 px-3.5 sm:px-5 py-2.5">
       <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="relative shrink-0">
-            <img src="icon-192.png" alt="Ideal Home" class="w-9 h-9 rounded-xl shadow-md border border-emerald-500/30">
-            <span id="header-sync-dot" title="Firebase Live" class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-[#050a0f]"></span>
+            <img src="icon-192.png" alt="Ideal Home" class="w-9 h-9 rounded-xl shadow-lg shadow-emerald-500/20 border border-emerald-400/40">
+            <span id="header-sync-dot" title="Firebase Live" class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-[#070815]"></span>
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
-              <h1 class="text-sm sm:text-base font-extrabold text-white tracking-tight truncate">Ideal Home</h1>
-              <span id="header-live-rate" class="hidden sm:inline-flex items-center text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full tabular-nums">রেট: ৳০</span>
+              <h1 class="text-sm sm:text-base font-extrabold bg-gradient-to-r from-emerald-300 via-cyan-300 to-violet-300 bg-clip-text text-transparent tracking-tight truncate">Ideal Home</h1>
             </div>
-            <p id="headerSubtitle" class="text-[11px] text-slate-400 truncate">মেস খাতা</p>
+            <p id="headerSubtitle" class="text-[11px] text-slate-300 truncate">মেস খাতা</p>
           </div>
         </div>
 
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <input type="month" id="global-month-picker" onchange="onGlobalMonthChange(this.value)" class="bg-slate-900/90 border border-slate-700/80 text-slate-200 rounded-xl px-2 py-1 text-[11px] sm:text-xs focus:outline-none focus:border-emerald-500">
+          <input type="month" id="global-month-picker" onchange="onGlobalMonthChange(this.value)" class="bg-slate-900/90 border border-indigo-500/30 text-slate-100 rounded-xl px-2 py-1 text-[11px] sm:text-xs focus:outline-none focus:border-cyan-400">
 
-          <div onclick="switchTab('profile')" class="flex items-center gap-2 bg-slate-900/90 border border-slate-800 px-2 py-1 rounded-xl cursor-pointer hover:border-emerald-500/40 transition">
-            <div id="topUserAvatar" class="w-6 h-6 rounded-full bg-gradient-to-br from-emerald-600 to-teal-700 text-[11px] font-bold flex items-center justify-center overflow-hidden">?</div>
+          <div onclick="switchTab('profile')" class="flex items-center gap-2 bg-gradient-to-r from-slate-900/95 to-indigo-950/60 border border-indigo-500/30 px-2 py-1 rounded-xl cursor-pointer hover:border-cyan-400/50 transition">
+            <div id="topUserAvatar" class="w-6 h-6 rounded-full bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-500 text-[11px] font-bold flex items-center justify-center overflow-hidden shadow">?</div>
             <div class="text-left hidden sm:block">
               <p id="topUserName" class="text-xs font-semibold text-white leading-tight">সদস্য</p>
               <p id="topUserRole" class="text-[10px] text-emerald-400 leading-tight">মেম্বার</p>
@@ -323,33 +323,33 @@
 
         <!-- 1-Click Front Bazaar & Quick Dashboard Shortcuts -->
         <div class="space-y-2.5">
-          <button onclick="switchTab('expenses')" class="w-full text-left bg-gradient-to-r from-emerald-600/25 via-teal-950/60 to-slate-900/90 hover:from-emerald-600/35 border border-emerald-500/45 rounded-2xl p-4 flex items-center justify-between gap-3 transition active:scale-[0.99] shadow-lg shadow-emerald-950/30">
+          <button onclick="switchTab('expenses')" class="w-full text-left bg-gradient-to-r from-emerald-600/35 via-cyan-900/45 to-violet-950/50 hover:from-emerald-600/45 border border-emerald-400/50 rounded-3xl p-4 flex items-center justify-between gap-3 transition active:scale-[0.99] shadow-xl shadow-emerald-950/40">
             <div class="flex items-center gap-3.5">
-              <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-600/30">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-400 via-teal-500 to-cyan-500 text-slate-950 flex items-center justify-center shrink-0 shadow-lg shadow-emerald-500/30">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
               </div>
               <div>
-                <p class="text-sm sm:text-base font-bold text-white leading-tight">বাজার খরচ যোগ করুন</p>
-                <p class="text-[11px] text-emerald-300 mt-0.5">১ ক্লিকে সিরিয়াল বাজার এন্ট্রি • <span id="dash-my-bazaar" class="font-semibold tabular-nums">আমার বাজার: ৳ ০</span></p>
+                <p class="text-sm sm:text-base font-extrabold text-white leading-tight">বাজার খরচ যোগ করুন</p>
+                <p class="text-[11px] text-cyan-200 mt-0.5">১ ক্লিকে সিরিয়াল বাজার এন্ট্রি • <span id="dash-my-bazaar" class="font-semibold text-emerald-300 tabular-nums">আমার বাজার: ৳ ০</span></p>
               </div>
             </div>
             <div class="text-right shrink-0">
-              <span class="inline-block bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-semibold px-3 py-1.5 rounded-xl shadow">এন্ট্রি দিন →</span>
+              <span class="inline-block bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 text-xs font-extrabold px-3.5 py-2 rounded-xl shadow-md">এন্ট্রি দিন →</span>
             </div>
           </button>
 
-          <div class="grid grid-cols-3 gap-2">
-            <button onclick="switchTab('meals')" class="card hover:border-emerald-500/40 rounded-2xl p-2.5 text-center transition active:scale-95">
-              <p class="text-xs font-semibold text-white">হাজিরা খাতা</p>
-              <p id="dash-quick-meals-sub" class="text-[10px] text-teal-400 mt-0.5 tabular-nums">মাসিক মিল</p>
+          <div class="grid grid-cols-3 gap-2.5">
+            <button onclick="switchTab('meals')" class="bg-gradient-to-br from-cyan-950/60 to-slate-900/90 border border-cyan-500/30 hover:border-cyan-400/60 rounded-2xl p-3 text-center transition active:scale-95 shadow-md">
+              <p class="text-xs font-bold text-cyan-200">হাজিরা খাতা</p>
+              <p id="dash-quick-meals-sub" class="text-[10px] text-cyan-400 mt-0.5 tabular-nums">মাসিক মিল</p>
             </button>
-            <button onclick="switchTab('admin')" class="card hover:border-amber-500/40 rounded-2xl p-2.5 text-center transition active:scale-95">
-              <p class="text-xs font-semibold text-white">অ্যাডমিন প্যানেল</p>
+            <button onclick="switchTab('admin')" class="bg-gradient-to-br from-amber-950/55 to-slate-900/90 border border-amber-500/30 hover:border-amber-400/60 rounded-2xl p-3 text-center transition active:scale-95 shadow-md">
+              <p class="text-xs font-bold text-amber-200">অ্যাডমিন প্যানেল</p>
               <p id="dash-mess-bazaar" class="text-[10px] text-amber-400 mt-0.5 tabular-nums">বাজার: ৳ ০</p>
             </button>
-            <button onclick="switchTab('profile')" class="card hover:border-emerald-500/40 rounded-2xl p-2.5 text-center transition active:scale-95">
-              <p class="text-xs font-semibold text-white">মেস কল</p>
-              <p class="text-[10px] text-emerald-400 mt-0.5">ম্যানেজার ও প্রোফাইল</p>
+            <button onclick="switchTab('profile')" class="bg-gradient-to-br from-violet-950/55 to-slate-900/90 border border-violet-500/30 hover:border-violet-400/60 rounded-2xl p-3 text-center transition active:scale-95 shadow-md">
+              <p class="text-xs font-bold text-violet-200">মেস কল</p>
+              <p class="text-[10px] text-violet-400 mt-0.5">ম্যানেজার ও প্রোফাইল</p>
             </button>
           </div>
         </div>
@@ -358,10 +358,10 @@
         <div class="card rounded-3xl p-4 sm:p-5 space-y-4">
           <div class="flex items-start justify-between gap-3">
             <div>
-              <p class="text-xs text-slate-400">আসসালামু আলাইকুম</p>
-              <h2 id="personalWelcomeTitle" class="text-lg sm:text-xl font-extrabold text-white tracking-tight">স্বাগতম!</h2>
+              <p class="text-xs text-cyan-300/80 font-medium">আসসালামু আলাইকুম</p>
+              <h2 id="personalWelcomeTitle" class="text-lg sm:text-xl font-extrabold bg-gradient-to-r from-white to-slate-200 bg-clip-text text-transparent tracking-tight">স্বাগতম!</h2>
             </div>
-            <span id="dash-month-badge" class="text-[11px] font-semibold bg-slate-800/90 text-emerald-300 px-3 py-1 rounded-xl border border-slate-700/80">চলতি মাস</span>
+            <span id="dash-month-badge" class="text-[11px] font-semibold bg-gradient-to-r from-emerald-500/20 to-cyan-500/20 text-cyan-200 px-3 py-1 rounded-xl border border-cyan-500/30">চলতি মাস</span>
           </div>
 
           <div id="dash-deposit-signal-card" class="rate-anim-neutral rounded-2xl p-4 space-y-3 transition-all">
@@ -372,7 +372,7 @@
                   <span id="dash-signal-dot" class="relative inline-flex rounded-full h-4 w-4 bg-emerald-500"></span>
                 </div>
                 <div>
-                  <p id="dash-fee-label" class="text-xs text-slate-300">মাসিক নির্ধারিত ৪,০০০ টাকা থেকে আপনার অবস্থা</p>
+                  <p id="dash-fee-label" class="text-xs text-slate-200">মাসিক নির্ধারিত ৪,০০০ টাকা থেকে আপনার অবস্থা</p>
                   <p id="my-stat-due" class="text-xl sm:text-2xl font-extrabold tabular-nums text-white mt-0.5">বাকি: ৳ ৪,০০০</p>
                 </div>
               </div>
@@ -383,47 +383,40 @@
               <div class="w-full h-2.5 bg-slate-950/90 rounded-full overflow-hidden border border-slate-800">
                 <div id="dash-deposit-progress" class="h-full rounded-full transition-all duration-500 progress-shimmer" style="width: 0%"></div>
               </div>
-              <div class="flex items-center justify-between text-[11px] text-slate-300 tabular-nums">
+              <div class="flex items-center justify-between text-[11px] text-slate-200 tabular-nums">
                 <span id="dash-deposit-submsg">মোট জমা: ৳ ০ / ৳ ৪,০০০</span>
-                <span id="dash-deposit-pct" class="font-semibold">0%</span>
+                <span id="dash-deposit-pct" class="font-bold">0%</span>
               </div>
             </div>
           </div>
 
-          <!-- 4 Personal KPI Tiles -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
-            <div class="card-soft p-3 rounded-2xl">
-              <p class="text-[11px] text-slate-400">আপনার জমা</p>
-              <p id="my-stat-deposit" class="text-base sm:text-lg font-bold tabular-nums text-emerald-400 mt-0.5">৳ ০</p>
-              <p id="my-stat-fee-sub" class="text-[10px] text-slate-500 tabular-nums">লক্ষ্য: ৳৪,০০০</p>
+          <!-- 3 Colorful Personal KPI Tiles (No Meal Rate / No Balance on Personal Khata) -->
+          <div class="grid grid-cols-3 gap-2.5 text-center">
+            <div class="bg-gradient-to-br from-violet-950/55 to-slate-900/90 border border-violet-500/30 p-3 rounded-2xl">
+              <p class="text-[11px] text-violet-200">মাসিক নির্ধারিত</p>
+              <p id="my-stat-target-fee" class="text-base sm:text-lg font-extrabold tabular-nums text-violet-300 mt-0.5">৳ ৪,০০০</p>
             </div>
-            <div class="card-soft p-3 rounded-2xl">
-              <p class="text-[11px] text-slate-400">মিল নিছে / নেয় নাই</p>
-              <p id="my-stat-meals" class="text-base sm:text-lg font-bold tabular-nums text-teal-400 mt-0.5">০ টি</p>
-              <p id="my-stat-missed" class="text-[10px] text-rose-400 tabular-nums">নেয় নাই: ০</p>
+            <div class="bg-gradient-to-br from-emerald-950/55 to-slate-900/90 border border-emerald-500/30 p-3 rounded-2xl">
+              <p class="text-[11px] text-emerald-200">আপনার জমা</p>
+              <p id="my-stat-deposit" class="text-base sm:text-lg font-extrabold tabular-nums text-emerald-300 mt-0.5">৳ ০</p>
             </div>
-            <div class="card-soft p-3 rounded-2xl">
-              <p class="text-[11px] text-slate-400">লাইভ মিল রেট</p>
-              <p id="my-stat-rate" class="text-base sm:text-lg font-bold tabular-nums text-amber-400 mt-0.5">৳ ০.০০</p>
-              <p id="my-stat-cost" class="text-[10px] text-slate-400 tabular-nums">মিল খরচ: ৳ ০</p>
-            </div>
-            <div class="card-soft p-3 rounded-2xl">
-              <p class="text-[11px] text-slate-400">আমার ব্যালেন্স</p>
-              <p id="my-stat-balance" class="text-base sm:text-lg font-bold tabular-nums text-white mt-0.5">৳ ০</p>
-              <p id="my-stat-balance-sub" class="text-[10px] text-slate-400">সমান</p>
+            <div class="bg-gradient-to-br from-cyan-950/55 to-slate-900/90 border border-cyan-500/30 p-3 rounded-2xl">
+              <p class="text-[11px] text-cyan-200">এই মাসের মিল</p>
+              <p id="my-stat-meals" class="text-base sm:text-lg font-extrabold tabular-nums text-cyan-300 mt-0.5">০ টি</p>
+              <p id="my-stat-missed" class="text-[10px] text-rose-300 tabular-nums">নেয় নাই: ০</p>
             </div>
           </div>
 
           <!-- Personal Bibidh Strip -->
-          <div id="dash-bibidh-strip" class="card-soft rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div id="dash-bibidh-strip" class="bg-gradient-to-r from-amber-950/40 via-slate-900/80 to-indigo-950/40 border border-amber-500/25 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-              <span class="text-slate-300 font-medium">চলতি মাসের বিবিধ হিসাব:</span>
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow shadow-amber-400/50"></span>
+              <span class="text-amber-100 font-semibold">চলতি মাসের বিবিধ হিসাব:</span>
             </div>
             <div class="flex items-center gap-3 tabular-nums">
-              <span class="text-slate-400">অংশ: <strong id="dash-bib-share" class="text-white">৳০</strong></span>
-              <span class="text-slate-400">জমা: <strong id="dash-bib-paid" class="text-emerald-400">৳০</strong></span>
-              <span id="dash-bib-due" class="font-semibold text-amber-300">বাকি: ৳০</span>
+              <span class="text-slate-300">অংশ: <strong id="dash-bib-share" class="text-white">৳০</strong></span>
+              <span class="text-slate-300">জমা: <strong id="dash-bib-paid" class="text-emerald-400">৳০</strong></span>
+              <span id="dash-bib-due" class="font-bold text-amber-300">বাকি: ৳০</span>
             </div>
           </div>
         </div>
@@ -630,32 +623,32 @@
               </div>
             </div>
 
-            <!-- 5 Key KPI Cards -->
+            <!-- 5 Colorful Key KPI Cards -->
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
-              <div class="card-soft p-3 rounded-2xl">
-                <p class="text-[10px] text-slate-400">মোট কিস্তি জমা</p>
-                <p id="adm-total-dep" class="text-base font-extrabold tabular-nums text-emerald-400 mt-0.5">৳ ০</p>
-                <p id="adm-cash-balance" class="text-[10px] text-slate-400 tabular-nums mt-0.5">তহবিল: ৳ ০</p>
+              <div class="bg-gradient-to-br from-emerald-950/60 to-slate-900/90 border border-emerald-500/30 p-3 rounded-2xl">
+                <p class="text-[10px] text-emerald-200">মোট কিস্তি জমা</p>
+                <p id="adm-total-dep" class="text-base font-extrabold tabular-nums text-emerald-300 mt-0.5">৳ ০</p>
+                <p id="adm-cash-balance" class="text-[10px] text-slate-300 tabular-nums mt-0.5">তহবিল: ৳ ০</p>
               </div>
-              <div class="card-soft p-3 rounded-2xl">
-                <p class="text-[10px] text-slate-400">মোট বাজার খরচ</p>
-                <p id="adm-total-exp" class="text-base font-extrabold tabular-nums text-rose-400 mt-0.5">৳ ০</p>
-                <p id="adm-avg-bazaar" class="text-[10px] text-slate-400 tabular-nums mt-0.5">দৈনিক গড়: ৳ ০</p>
+              <div class="bg-gradient-to-br from-rose-950/55 to-slate-900/90 border border-rose-500/30 p-3 rounded-2xl">
+                <p class="text-[10px] text-rose-200">মোট বাজার খরচ</p>
+                <p id="adm-total-exp" class="text-base font-extrabold tabular-nums text-rose-300 mt-0.5">৳ ০</p>
+                <p id="adm-avg-bazaar" class="text-[10px] text-slate-300 tabular-nums mt-0.5">দৈনিক গড়: ৳ ০</p>
               </div>
-              <div class="card-soft p-3 rounded-2xl">
-                <p class="text-[10px] text-slate-400">মোট নেওয়া মিল</p>
-                <p id="adm-total-meals" class="text-base font-extrabold tabular-nums text-teal-400 mt-0.5">০</p>
+              <div class="bg-gradient-to-br from-cyan-950/55 to-slate-900/90 border border-cyan-500/30 p-3 rounded-2xl">
+                <p class="text-[10px] text-cyan-200">মোট নেওয়া মিল</p>
+                <p id="adm-total-meals" class="text-base font-extrabold tabular-nums text-cyan-300 mt-0.5">০</p>
                 <p id="adm-missed-meals" class="text-[10px] text-rose-300 tabular-nums mt-0.5">নেয় নাই: ০</p>
               </div>
               <div id="adm-rate-card" class="rate-anim-neutral p-3 rounded-2xl transition-all">
-                <p class="text-[10px] text-slate-300">লাইভ মিল রেট</p>
+                <p class="text-[10px] text-slate-200">লাইভ মিল রেট</p>
                 <p id="adm-meal-rate" class="text-base font-extrabold tabular-nums text-white mt-0.5">৳ ০.০০</p>
-                <p id="adm-rate-zone-lbl" class="text-[10px] text-slate-400 mt-0.5">স্বাভাবিক</p>
+                <p id="adm-rate-zone-lbl" class="text-[10px] text-slate-300 mt-0.5">স্বাভাবিক</p>
               </div>
-              <div class="card-soft p-3 rounded-2xl col-span-2 sm:col-span-1">
-                <p class="text-[10px] text-slate-400">আজকের রান্না</p>
+              <div class="bg-gradient-to-br from-violet-950/55 to-slate-900/90 border border-violet-500/30 p-3 rounded-2xl col-span-2 sm:col-span-1">
+                <p class="text-[10px] text-violet-200">আজকের রান্না</p>
                 <p id="adm-today-meal-counts" class="text-sm sm:text-base font-extrabold tabular-nums text-amber-300 mt-0.5">দু: ০ • রা: ০</p>
-                <p id="adm-today-off-count" class="text-[10px] text-slate-400 mt-0.5">বন্ধ: ০</p>
+                <p id="adm-today-off-count" class="text-[10px] text-violet-200 mt-0.5">বন্ধ: ০</p>
               </div>
             </div>
 
@@ -779,8 +772,8 @@
             <!-- Serial Ledger With Traffic Lights -->
             <div class="card rounded-3xl p-4 sm:p-5 space-y-3">
               <div>
-                <h3 id="adm-ledger-title" class="text-sm font-bold text-white">সদস্যদের সিরিয়াল হিসাব (৪,০০০৳ অনুযায়ী)</h3>
-                <p class="text-[11px] text-slate-400">কার কত জমা ও কত বাকি — বাতি জ্বলছে (ট্যাপ করলে তারিখসহ জমা দেখাবে)</p>
+                <h3 id="adm-ledger-title" class="text-sm font-bold text-white">সদস্যদের সিরিয়াল হিসাব (ব্যক্তিগত নির্ধারিত কিস্তি অনুযায়ী)</h3>
+                <p class="text-[11px] text-slate-400">কার কত নির্ধারিত, জমা ও বাকি — বাতি জ্বলছে (নির্ধারিত বদলাতে ✎ চাপুন, জমার ইতিহাস দেখতে সারিতে ট্যাপ করুন)</p>
               </div>
               <div class="overflow-x-auto rounded-2xl border border-slate-800/90">
                 <table class="w-full text-left text-xs">
@@ -788,8 +781,9 @@
                     <tr>
                       <th class="p-2.5 text-center w-8">নং</th>
                       <th class="p-2.5">সদস্য ও বাতি</th>
+                      <th id="adm-ledger-due-col" class="p-2.5 text-right">নির্ধারিত</th>
                       <th class="p-2.5 text-right">জমা</th>
-                      <th id="adm-ledger-due-col" class="p-2.5 text-right">বাকি (৪০০০)</th>
+                      <th class="p-2.5 text-right">বাকি</th>
                       <th class="p-2.5 text-center">মিল</th>
                       <th class="p-2.5 text-right">মিল খরচ</th>
                       <th class="p-2.5 text-right">ব্যালেন্স</th>
