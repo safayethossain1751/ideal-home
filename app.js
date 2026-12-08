@@ -930,11 +930,18 @@ function switchAdminSubTab(sub) {
     overview: 'ম্যানেজার হোম',
     khata: 'মিল বক্স ও হাজিরা',
     deposit: 'কিস্তি জমা ও বাতি',
-    audit: 'বাজার ও বিবিধ',
+    audit: 'কেমন বাজার (অডিট)',
+    bibidh: 'বিবিধ হিসাব',
     settings: 'সদস্য ও সেটিংস'
   };
-  ['overview', 'deposit', 'khata', 'audit', 'settings'].forEach(s => {
+  ['overview', 'deposit', 'khata', 'audit', 'bibidh', 'settings'].forEach(s => {
     document.getElementById(`adm-sub-${s}`)?.classList.toggle('hidden', s !== sub);
+    const btn = document.getElementById(`adm-topbtn-${s}`);
+    if (btn) {
+      btn.className = s === sub
+        ? 'px-3 py-1.5 rounded-xl bg-[#0b2538] text-emerald-300 whitespace-nowrap transition shadow-sm'
+        : 'px-3 py-1.5 rounded-xl text-slate-600 hover:bg-slate-100 whitespace-nowrap transition';
+    }
   });
   const topbar = document.getElementById('adm-subscreen-topbar');
   const titleEl = document.getElementById('adm-subscreen-title');
@@ -943,27 +950,14 @@ function switchAdminSubTab(sub) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function switchAdminBazarBibidh(mode) {
-  const pBaz = document.getElementById('adm-bb-panel-bazar');
-  const pBib = document.getElementById('adm-bb-panel-bibidh');
-  const bBaz = document.getElementById('adm-bb-btn-bazar');
-  const bBib = document.getElementById('adm-bb-btn-bibidh');
-  if (pBaz) pBaz.classList.toggle('hidden', mode !== 'bazar');
-  if (pBib) pBib.classList.toggle('hidden', mode !== 'bibidh');
-  if (bBaz && bBib) {
-    bBaz.className = mode === 'bazar' ? 'py-2 rounded-xl bg-[#0f3d2e] text-[#d4f86b] transition' : 'py-2 rounded-xl text-slate-600 hover:text-slate-900 transition';
-    bBib.className = mode === 'bibidh' ? 'py-2 rounded-xl bg-[#0f3d2e] text-[#d4f86b] transition' : 'py-2 rounded-xl text-slate-600 hover:text-slate-900 transition';
-  }
-}
-
 function switchAdminChartMode(mode) {
   currentAdminChartMode = mode;
-  ['meals', 'bazaar', 'finance'].forEach(m => {
+  ['meals', 'bazaar', 'finance', 'bibidh'].forEach(m => {
     const btn = document.getElementById(`adm-chart-btn-${m}`);
     if (btn) {
       btn.className = m === mode
-        ? 'px-2.5 py-1.5 rounded-lg bg-[#0f3d2e] text-white transition'
-        : 'px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+        ? 'px-2.5 py-1.5 rounded-lg bg-[#0b2538] text-emerald-300 whitespace-nowrap transition'
+        : 'px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 whitespace-nowrap transition';
     }
   });
   renderAdminOverviewChart(calculateStats());
@@ -1681,6 +1675,8 @@ function renderAdminSection(stats) {
   }
 
   document.getElementById('adm-total-exp').textContent = `৳ ${fmtMoney(stats.totalExpense)}`;
+  const admBibEl = document.getElementById('adm-total-bibidh');
+  if (admBibEl) admBibEl.textContent = `৳ ${fmtMoney(stats.totalBibExp)}`;
   const avgEl = document.getElementById('adm-avg-bazaar');
   if (avgEl) avgEl.textContent = `৳ ${fmtMoney(stats.dailyAvgBazaar)}`;
   const todayBzMini = document.getElementById('adm-today-bz-mini');
@@ -1776,9 +1772,9 @@ function renderAdminOverviewChart(stats) {
   });
 
   if (memberList.length === 0) {
-    summaryStrip.innerHTML = `<p class="text-xs text-slate-400 text-center">কোনো সদস্য নিবন্ধিত নেই।</p>`;
+    summaryStrip.innerHTML = `<p class="text-xs text-slate-500 text-center">কোনো সদস্য নিবন্ধিত নেই।</p>`;
     chartBox.innerHTML = '';
-    tbody.innerHTML = `<tr><td colspan="8" class="p-4 text-center text-slate-400">কোনো সদস্য নেই</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" class="p-4 text-center text-slate-500">কোনো সদস্য নেই</td></tr>`;
     tfoot.innerHTML = '';
     return;
   }
@@ -1864,13 +1860,13 @@ function renderAdminOverviewChart(stats) {
         </div>
       `;
     }).join('');
-  } else {
+  } else if (currentAdminChartMode === 'finance') {
     const fee = getMonthlyFee();
     summaryStrip.innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span class="text-emerald-800">মোট জমা: <strong class="tabular-nums">৳ ${fmtMoney(stats.totalDeposit)}</strong></span>
         <span class="text-rose-700">মোট খরচ: <strong class="tabular-nums">৳ ${fmtMoney(stats.totalExpense)}</strong></span>
-        <span class="${stats.cashInHand >= 0 ? 'text-[#0f3d2e]' : 'text-rose-700'}">হাতে তহবিল: <strong class="tabular-nums">${stats.cashInHand >= 0 ? '' : '-'}৳ ${fmtMoney(Math.abs(stats.cashInHand))}</strong></span>
+        <span class="${stats.cashInHand >= 0 ? 'text-[#0b2538]' : 'text-rose-700'}">হাতে তহবিল: <strong class="tabular-nums">${stats.cashInHand >= 0 ? '' : '-'}৳ ${fmtMoney(Math.abs(stats.cashInHand))}</strong></span>
       </div>
     `;
     const maxFin = Math.max(fee, ...memberList.map(s => Math.max(s.deposit, s.cost)));
@@ -1896,6 +1892,34 @@ function renderAdminOverviewChart(stats) {
               <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div style="width:${costW}%" class="h-full bg-rose-500 rounded-full"></div></div>
               <span class="w-14 text-right text-rose-700 font-bold">৳${fmtMoney(s.cost)}</span>
             </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  } else {
+    const per = stats.bibidhPerPerson;
+    summaryStrip.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span class="text-rose-700">মোট বিবিধ খরচ: <strong class="tabular-nums">৳ ${fmtMoney(stats.totalBibExp)}</strong></span>
+        <span class="text-indigo-700">জনপ্রতি অংশ (÷${toBnNum(stats.bibDiv)}): <strong class="tabular-nums">৳ ${fmtMoney(per)}</strong></span>
+      </div>
+    `;
+    const maxBib = Math.max(1, per, ...memberList.map(s => s.bibidhPaid || 0));
+    chartBox.innerHTML = memberList.map(s => {
+      const paid = s.bibidhPaid || 0;
+      const due = s.bibidhDue || 0;
+      const w = Math.round((paid / maxBib) * 100);
+      return `
+        <div onclick="openMemberDetailModal('${escapeHtml(s.id)}')" class="card-soft hover:border-indigo-400 rounded-2xl p-3 space-y-1.5 cursor-pointer transition">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-slate-900 truncate">${toBnNum(s.serial)}. ${escapeHtml(s.name)}</span>
+            <div class="flex items-center gap-2 tabular-nums text-[11px]">
+              <span class="text-emerald-700 font-bold">জমা: ৳${fmtMoney(paid)}</span>
+              <span class="${due === 0 ? 'text-emerald-700' : 'text-rose-600'} font-bold">${due === 0 ? 'পরিশোধ ✓' : `বাকি: ৳${fmtMoney(due)}`}</span>
+            </div>
+          </div>
+          <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+            <div style="width:${w}%" class="h-full ${due === 0 ? 'bg-emerald-600' : 'bg-indigo-500'} rounded-full transition-all duration-500"></div>
           </div>
         </div>
       `;
@@ -1945,6 +1969,10 @@ function renderAdminOverviewChart(stats) {
           <div class="font-bold ${s.bazaarAmount > 0 ? 'text-amber-700' : 'text-slate-400'}">৳${fmtMoney(s.bazaarAmount)}</div>
           <div class="text-[9px] text-slate-500">${toBnNum(s.bazaarCount)} বার</div>
         </td>
+        <td class="p-2.5 text-right tabular-nums">
+          <div class="font-bold text-indigo-700">৳${fmtMoney(s.bibidhPaid || 0)}</div>
+          <div class="text-[9px] ${(s.bibidhDue || 0) === 0 ? 'text-emerald-600' : 'text-rose-500'}">${(s.bibidhDue || 0) === 0 ? 'পূর্ণ ✓' : `বাকি: ৳${fmtMoney(s.bibidhDue || 0)}`}</div>
+        </td>
         <td class="p-2.5 text-right text-emerald-700 font-bold tabular-nums">৳${fmtMoney(s.deposit)}</td>
         <td class="p-2.5 text-right text-slate-700 tabular-nums">৳${fmtMoney(s.cost)}</td>
         <td class="p-2.5 text-right">${balBadge}</td>
@@ -1953,6 +1981,7 @@ function renderAdminOverviewChart(stats) {
   }).join('');
 
   const netTot = stats.totalDeposit - stats.totalExpense;
+  const totalBibPaid = memberList.reduce((a, c) => a + (c.bibidhPaid || 0), 0);
   tfoot.innerHTML = `
     <tr>
       <td class="p-2.5 text-center text-slate-500">—</td>
@@ -1960,6 +1989,7 @@ function renderAdminOverviewChart(stats) {
       <td class="p-2.5 text-center text-[#0f3d2e] tabular-nums">${fmtMeal(stats.totalMeals)}</td>
       <td class="p-2.5 text-center text-rose-600 tabular-nums">${fmtMeal(stats.totalMissedMeals)}</td>
       <td class="p-2.5 text-right text-amber-700 tabular-nums">৳${fmtMoney(stats.totalExpense)}</td>
+      <td class="p-2.5 text-right text-indigo-700 tabular-nums">৳${fmtMoney(totalBibPaid)}</td>
       <td class="p-2.5 text-right text-emerald-700 tabular-nums">৳${fmtMoney(stats.totalDeposit)}</td>
       <td class="p-2.5 text-right text-slate-700 tabular-nums">৳${fmtMoney(stats.totalExpense)}</td>
       <td class="p-2.5 text-right tabular-nums ${netTot >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${netTot >= 0 ? '+' : '-'}৳${fmtMoney(Math.abs(netTot))}</td>

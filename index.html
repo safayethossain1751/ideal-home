@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Ideal Home — মেস ম্যানেজমেন্ট সিস্টেম</title>
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#0f3d2e">
+  <meta name="theme-color" content="#0b2538">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -27,70 +27,70 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
   <style>
     :root {
-      --bg-base: #f2f5f3;
-      --forest: #0f3d2e;
-      --forest-deep: #0a2b20;
-      --lime: #d4f86b;
+      --bg-base: #f4f7fb;
+      --brand-deep: #0b2538;
+      --brand-mid: #103952;
+      --mint: #10b981;
     }
     body {
       font-family: 'Inter', 'Anek Bangla', system-ui, -apple-system, sans-serif;
       background-color: var(--bg-base);
       background-image:
-        radial-gradient(ellipse 70% 35% at 15% 0%, rgba(16, 185, 129, 0.08), transparent 65%),
-        radial-gradient(ellipse 60% 35% at 90% 10%, rgba(212, 248, 107, 0.12), transparent 65%);
+        radial-gradient(ellipse 65% 38% at 12% 0%, rgba(16, 185, 129, 0.10), transparent 65%),
+        radial-gradient(ellipse 58% 36% at 90% 6%, rgba(59, 130, 246, 0.10), transparent 65%),
+        radial-gradient(ellipse 50% 35% at 50% 100%, rgba(99, 102, 241, 0.07), transparent 65%);
       color: #0f172a;
       letter-spacing: -0.012em;
       -webkit-tap-highlight-color: transparent;
     }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .hero-forest {
-      background: linear-gradient(155deg, #134a38 0%, #0d3629 60%, #09261d 100%);
-      box-shadow: 0 16px 34px -14px rgba(15, 61, 46, 0.55);
+      background: linear-gradient(145deg, #0b2538 0%, #103952 55%, #0d4a4c 100%);
+      box-shadow: 0 18px 36px -14px rgba(11, 37, 56, 0.55);
     }
     .card {
-      background: #ffffff;
-      border: 1px solid #e4ebe7;
-      box-shadow: 0 6px 20px -10px rgba(15, 23, 42, 0.08);
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.08);
     }
     .card-soft {
-      background: #f6f9f7;
-      border: 1px solid #e5ece8;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
     }
-    .pastel-mint { background: #eef9f2; border: 1px solid #ccebd8; }
-    .pastel-blue { background: #eff4ff; border: 1px solid #d7e3ff; }
-    .pastel-peach { background: #fff6eb; border: 1px solid #fde2c2; }
-    .pastel-pink { background: #fff0f3; border: 1px solid #ffd6df; }
-    .pastel-violet { background: #f5f2ff; border: 1px solid #e3daff; }
+    .pastel-mint { background: #ecfdf5; border: 1px solid #a7f3d0; }
+    .pastel-blue { background: #eff6ff; border: 1px solid #bfdbfe; }
+    .pastel-peach { background: #fff7ed; border: 1px solid #fed7aa; }
+    .pastel-pink { background: #fff1f2; border: 1px solid #fecdd3; }
+    .pastel-violet { background: #f5f3ff; border: 1px solid #ddd6fe; }
 
     .inp-clean {
-      background: #f8faf9;
-      border: 1px solid #d5e0da;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
       color: #0f172a;
     }
     .inp-clean:focus {
       outline: none;
       border-color: #10b981;
       background: #ffffff;
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
     }
 
     .nav-btn {
-      color: #9ec0b3;
+      color: #94a3b8;
       position: relative;
       transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .nav-btn.active {
-      color: #d4f86b;
+      color: #34d399;
       font-weight: 700;
     }
     .nav-btn .nav-icon-wrap {
       transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .nav-btn.active .nav-icon-wrap {
-      background: #d4f86b;
-      color: #0f3d2e;
-      box-shadow: 0 4px 14px rgba(212, 248, 107, 0.45);
-      transform: translateY(-2px);
+      background: linear-gradient(135deg, #34d399, #10b981);
+      color: #06281e;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.45);
     }
 
     .loading-screen {
@@ -600,72 +600,91 @@
 
         <div id="unified-admin-content" class="space-y-4 hidden">
 
-          <!-- FOCUSED SUB-SCREEN TOP BACK BAR (Shown ONLY when inside a sub-option, hiding overview!) -->
-          <div id="adm-subscreen-topbar" class="hidden flex items-center justify-between gap-2 card rounded-2xl px-3.5 py-2.5">
-            <button type="button" onclick="switchAdminSubTab('overview')" class="inline-flex items-center gap-1.5 bg-[#0f3d2e] hover:bg-[#15533f] text-[#d4f86b] text-xs font-bold px-3 py-1.5 rounded-xl transition active:scale-95">
-              ← ম্যানেজার হোম
+          <!-- PERSISTENT TOP MANAGER NAVIGATION BAR (1-Tap Switch Across All Sections) -->
+          <div id="adm-top-nav-bar" class="card rounded-2xl p-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar text-[11px] font-bold">
+            <button type="button" onclick="switchAdminSubTab('overview')" id="adm-topbtn-overview" class="px-3 py-1.5 rounded-xl bg-[#0b2538] text-emerald-300 whitespace-nowrap transition">🏠 হোম</button>
+            <button type="button" onclick="switchAdminSubTab('khata')" id="adm-topbtn-khata" class="px-3 py-1.5 rounded-xl text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">🍽️ মিল বক্স</button>
+            <button type="button" onclick="switchAdminSubTab('deposit')" id="adm-topbtn-deposit" class="px-3 py-1.5 rounded-xl text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">💳 কিস্তি ও বাতি</button>
+            <button type="button" onclick="switchAdminSubTab('audit')" id="adm-topbtn-audit" class="px-3 py-1.5 rounded-xl text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">🛒 কেমন বাজার</button>
+            <button type="button" onclick="switchAdminSubTab('bibidh')" id="adm-topbtn-bibidh" class="px-3 py-1.5 rounded-xl text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">🏠 বিবিধ হিসাব</button>
+            <button type="button" onclick="switchAdminSubTab('settings')" id="adm-topbtn-settings" class="px-3 py-1.5 rounded-xl text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">⚙️ সেটিংস</button>
+          </div>
+
+          <!-- FOCUSED SUB-SCREEN HEADER (Shown when inside a sub-option) -->
+          <div id="adm-subscreen-topbar" class="hidden flex items-center justify-between gap-2 card rounded-2xl px-3.5 py-2">
+            <button type="button" onclick="switchAdminSubTab('overview')" class="inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-2.5 py-1 rounded-lg transition active:scale-95">
+              ← হোমে ফিরুন
             </button>
             <h2 id="adm-subscreen-title" class="text-sm font-extrabold text-slate-900 truncate">সেকশন</h2>
-            <span id="adm-subscreen-month" class="text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-lg">চলতি মাস</span>
+            <span id="adm-subscreen-month" class="text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-lg">চলতি মাস</span>
           </div>
 
           <!-- ==================================================== -->
-          <!-- MANAGER HOME (OVERVIEW): HERO + 4 QUICK ACTIONS + 2x2 STATUS + NOTIFS + CHART -->
+          <!-- MANAGER HOME (OVERVIEW): HERO + 5 QUICK ACTIONS + 2x2 STATUS + NOTIFS + CHART -->
           <!-- ==================================================== -->
           <div id="adm-sub-overview" class="space-y-4">
 
-            <!-- FOREST GREEN MANAGER HERO -->
+            <!-- ROYAL TEAL-SAPPHIRE MANAGER HERO -->
             <div class="hero-forest rounded-3xl p-4 sm:p-5 text-white space-y-4">
               <div class="flex items-start justify-between gap-2">
                 <div>
-                  <p class="text-xs text-emerald-200/80 font-medium">হাতে তহবিল (মোট জমা − বাজার)</p>
+                  <p class="text-xs text-sky-200/80 font-medium">হাতে তহবিল (মোট জমা − বাজার)</p>
                   <p id="adm-cash-balance" class="text-3xl font-extrabold tabular-nums text-white mt-0.5">৳ ০</p>
                 </div>
                 <div class="text-right space-y-1">
-                  <span id="adm-month-label" class="inline-block text-[11px] font-bold bg-white/15 text-[#d4f86b] px-3 py-1 rounded-full">চলতি মাস</span>
-                  <p id="adm-member-count" class="text-[11px] text-emerald-200">০ জন সদস্য</p>
+                  <span id="adm-month-label" class="inline-block text-[11px] font-bold bg-white/15 text-emerald-300 px-3 py-1 rounded-full">চলতি মাস</span>
+                  <p id="adm-member-count" class="text-[11px] text-sky-200">০ জন সদস্য</p>
                 </div>
               </div>
 
-              <div class="grid grid-cols-2 gap-2.5">
-                <div class="bg-white/10 border border-white/10 rounded-2xl p-3">
-                  <p class="text-[11px] text-emerald-200/80">মোট কিস্তি জমা</p>
-                  <p id="adm-total-dep" class="text-lg font-extrabold tabular-nums text-[#d4f86b] mt-0.5">৳ ০</p>
+              <!-- 3 Boxes: Kisti Deposit + Total Bazaar + Total Bibidh -->
+              <div class="grid grid-cols-3 gap-2">
+                <div onclick="switchAdminSubTab('deposit')" class="bg-white/10 hover:bg-white/15 border border-white/10 rounded-2xl p-2.5 cursor-pointer transition">
+                  <p class="text-[10px] text-sky-200/90">মোট কিস্তি জমা</p>
+                  <p id="adm-total-dep" class="text-sm sm:text-base font-extrabold tabular-nums text-emerald-300 mt-0.5">৳ ০</p>
                 </div>
-                <div class="bg-white/10 border border-white/10 rounded-2xl p-3">
-                  <p class="text-[11px] text-emerald-200/80">মোট বাজার খরচ</p>
-                  <p id="adm-total-exp" class="text-lg font-extrabold tabular-nums text-white mt-0.5">৳ ০</p>
+                <div onclick="switchAdminSubTab('audit')" class="bg-white/10 hover:bg-white/15 border border-white/10 rounded-2xl p-2.5 cursor-pointer transition">
+                  <p class="text-[10px] text-sky-200/90">মোট বাজার খরচ</p>
+                  <p id="adm-total-exp" class="text-sm sm:text-base font-extrabold tabular-nums text-white mt-0.5">৳ ০</p>
+                </div>
+                <div onclick="switchAdminSubTab('bibidh')" class="bg-white/10 hover:bg-white/15 border border-white/10 rounded-2xl p-2.5 cursor-pointer transition">
+                  <p class="text-[10px] text-sky-200/90">মোট বিবিধ খরচ</p>
+                  <p id="adm-total-bibidh" class="text-sm sm:text-base font-extrabold tabular-nums text-amber-300 mt-0.5">৳ ০</p>
                 </div>
               </div>
 
               <div class="grid grid-cols-2 gap-2.5">
                 <button type="button" onclick="switchAdminSubTab('khata')" class="bg-white/15 hover:bg-white/20 text-white font-bold py-2.5 px-3 rounded-full text-xs sm:text-sm transition active:scale-95">🍽 মিল বক্স ও হাজিরা</button>
-                <button type="button" onclick="switchAdminSubTab('deposit')" class="bg-[#d4f86b] hover:bg-[#c8f055] text-[#0f3d2e] font-extrabold py-2.5 px-3 rounded-full text-xs sm:text-sm transition active:scale-95 shadow-md">+ কিস্তি জমা</button>
+                <button type="button" onclick="switchAdminSubTab('deposit')" class="bg-emerald-400 hover:bg-emerald-300 text-[#06281e] font-extrabold py-2.5 px-3 rounded-full text-xs sm:text-sm transition active:scale-95 shadow-md">+ কিস্তি জমা</button>
               </div>
             </div>
 
-            <!-- 4 MANAGER QUICK ACTIONS (Click opens focused view WITHOUT top overview) -->
+            <!-- 5 DEDICATED MANAGER CONTROLS (Bibidh Separated!) -->
             <div class="card rounded-3xl p-4 space-y-3">
               <div class="flex items-center justify-between">
                 <h3 class="text-sm font-extrabold text-slate-800">ম্যানেজার কন্ট্রোল</h3>
-                <span class="text-[11px] text-slate-500">যেকোনোটিতে ট্যাপ করুন</span>
+                <span class="text-[11px] text-slate-500">আলাদা আলাদা অপশন</span>
               </div>
-              <div class="grid grid-cols-4 gap-2 text-center">
+              <div class="grid grid-cols-5 gap-1.5 text-center">
                 <button type="button" onclick="switchAdminSubTab('khata')" class="flex flex-col items-center gap-1.5 p-1.5 rounded-2xl hover:bg-slate-50 transition active:scale-95">
-                  <div class="w-12 h-12 rounded-2xl pastel-mint text-emerald-700 flex items-center justify-center text-lg">🍽️</div>
-                  <span class="text-[11px] font-bold text-slate-800 leading-tight">মিল বক্স</span>
+                  <div class="w-11 h-11 rounded-2xl pastel-mint text-emerald-700 flex items-center justify-center text-base">🍽️</div>
+                  <span class="text-[10px] sm:text-[11px] font-bold text-slate-800 leading-tight">মিল বক্স</span>
                 </button>
                 <button type="button" onclick="switchAdminSubTab('deposit')" class="flex flex-col items-center gap-1.5 p-1.5 rounded-2xl hover:bg-slate-50 transition active:scale-95">
-                  <div class="w-12 h-12 rounded-2xl pastel-blue text-blue-700 flex items-center justify-center text-lg">💳</div>
-                  <span class="text-[11px] font-bold text-slate-800 leading-tight">কিস্তি ও বাতি</span>
+                  <div class="w-11 h-11 rounded-2xl pastel-blue text-blue-700 flex items-center justify-center text-base">💳</div>
+                  <span class="text-[10px] sm:text-[11px] font-bold text-slate-800 leading-tight">কিস্তি ও বাতি</span>
                 </button>
                 <button type="button" onclick="switchAdminSubTab('audit')" class="flex flex-col items-center gap-1.5 p-1.5 rounded-2xl hover:bg-slate-50 transition active:scale-95">
-                  <div class="w-12 h-12 rounded-2xl pastel-peach text-amber-700 flex items-center justify-center text-lg">🛒</div>
-                  <span class="text-[11px] font-bold text-slate-800 leading-tight">বাজার ও বিবিধ</span>
+                  <div class="w-11 h-11 rounded-2xl pastel-peach text-amber-700 flex items-center justify-center text-base">🛒</div>
+                  <span class="text-[10px] sm:text-[11px] font-bold text-slate-800 leading-tight">কেমন বাজার</span>
+                </button>
+                <button type="button" onclick="switchAdminSubTab('bibidh')" class="flex flex-col items-center gap-1.5 p-1.5 rounded-2xl hover:bg-slate-50 transition active:scale-95">
+                  <div class="w-11 h-11 rounded-2xl pastel-pink text-rose-700 flex items-center justify-center text-base">🏠</div>
+                  <span class="text-[10px] sm:text-[11px] font-bold text-slate-800 leading-tight">বিবিধ হিসাব</span>
                 </button>
                 <button type="button" onclick="switchAdminSubTab('settings')" class="flex flex-col items-center gap-1.5 p-1.5 rounded-2xl hover:bg-slate-50 transition active:scale-95">
-                  <div class="w-12 h-12 rounded-2xl pastel-violet text-violet-700 flex items-center justify-center text-lg">⚙️</div>
-                  <span class="text-[11px] font-bold text-slate-800 leading-tight">সদস্য ও সেটিংস</span>
+                  <div class="w-11 h-11 rounded-2xl pastel-violet text-violet-700 flex items-center justify-center text-base">⚙️</div>
+                  <span class="text-[10px] sm:text-[11px] font-bold text-slate-800 leading-tight">সেটিংস</span>
                 </button>
               </div>
             </div>
@@ -741,10 +760,11 @@
                   <h3 class="text-sm sm:text-base font-extrabold text-slate-900">সদস্যদের মিল ও বাজার চার্ট</h3>
                   <p class="text-[11px] text-slate-500">কে কয়টা মিল নিছে, কে কয়টা নেয় নাই এবং কেমন বাজার</p>
                 </div>
-                <div class="flex items-center gap-1 bg-[#eef3f0] p-1 rounded-xl text-[11px] font-semibold">
-                  <button type="button" onclick="switchAdminChartMode('meals')" id="adm-chart-btn-meals" class="px-2.5 py-1.5 rounded-lg bg-[#0f3d2e] text-white transition">মিল চার্ট</button>
-                  <button type="button" onclick="switchAdminChartMode('bazaar')" id="adm-chart-btn-bazaar" class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">বাজার চার্ট</button>
-                  <button type="button" onclick="switchAdminChartMode('finance')" id="adm-chart-btn-finance" class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">আর্থিক চার্ট</button>
+                <div class="flex items-center gap-1 bg-[#eef3f0] p-1 rounded-xl text-[11px] font-semibold overflow-x-auto no-scrollbar">
+                  <button type="button" onclick="switchAdminChartMode('meals')" id="adm-chart-btn-meals" class="px-2.5 py-1.5 rounded-lg bg-[#0b2538] text-emerald-300 whitespace-nowrap transition">মিল চার্ট</button>
+                  <button type="button" onclick="switchAdminChartMode('bazaar')" id="adm-chart-btn-bazaar" class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 whitespace-nowrap transition">বাজার চার্ট</button>
+                  <button type="button" onclick="switchAdminChartMode('finance')" id="adm-chart-btn-finance" class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 whitespace-nowrap transition">আর্থিক চার্ট</button>
+                  <button type="button" onclick="switchAdminChartMode('bibidh')" id="adm-chart-btn-bibidh" class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 whitespace-nowrap transition">বিবিধ চার্ট</button>
                 </div>
               </div>
 
@@ -777,6 +797,7 @@
                       <th class="p-2.5 text-center text-emerald-700">মিল নিছে</th>
                       <th class="p-2.5 text-center text-rose-600">নেয় নাই</th>
                       <th class="p-2.5 text-right text-amber-700">বাজার করেছে</th>
+                      <th class="p-2.5 text-right text-indigo-700">বিবিধ</th>
                       <th class="p-2.5 text-right">জমা</th>
                       <th class="p-2.5 text-right">মিল খরচ</th>
                       <th class="p-2.5 text-right">ব্যালেন্স</th>
@@ -869,16 +890,9 @@
           </div>
 
           <!-- ==================================================== -->
-          <!-- SUB-TAB 4: BAZAAR & BIBIDH COMBINED (Separate from Kisti!) -->
+          <!-- SUB-TAB 4: BAZAAR AUDIT ONLY (Purely Bazaar) -->
           <!-- ==================================================== -->
           <div id="adm-sub-audit" class="space-y-4 hidden">
-            <!-- Toggle Pills inside Bazaar & Bibidh -->
-            <div class="grid grid-cols-2 bg-white border border-slate-200 p-1 rounded-2xl text-xs font-bold shadow-sm">
-              <button type="button" id="adm-bb-btn-bazar" onclick="switchAdminBazarBibidh('bazar')" class="py-2 rounded-xl bg-[#0f3d2e] text-[#d4f86b] transition">🛒 কেমন বাজার (অডিট)</button>
-              <button type="button" id="adm-bb-btn-bibidh" onclick="switchAdminBazarBibidh('bibidh')" class="py-2 rounded-xl text-slate-600 hover:text-slate-900 transition">🏠 বিবিধ হিসাব</button>
-            </div>
-
-            <!-- BAZAAR SECTION -->
             <div id="adm-bb-panel-bazar" class="space-y-4">
               <div class="card rounded-3xl p-4 sm:p-5 space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -926,9 +940,12 @@
                 <div id="adm-all-expenses-list" class="space-y-2 text-xs"></div>
               </div>
             </div>
+          </div>
 
-            <!-- BIBIDH SECTION (Inside Bazar & Bibidh) -->
-            <div id="adm-bb-panel-bibidh" class="space-y-4 hidden">
+          <!-- ==================================================== -->
+          <!-- SUB-TAB 5: DEDICATED BIBIDH HISAB -->
+          <!-- ==================================================== -->
+          <div id="adm-sub-bibidh" class="space-y-4 hidden">
               <div class="card rounded-3xl p-4 sm:p-5 space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -1126,39 +1143,39 @@
 
     </main>
 
-    <!-- FOREST GREEN FLOATING BOTTOM NAV (Inspired by Reference Design) -->
+    <!-- ROYAL TEAL-SAPPHIRE FLOATING BOTTOM NAV (Clean Spacing, Zero Overlap) -->
     <nav class="fixed bottom-2.5 inset-x-2.5 sm:inset-x-0 z-30 pointer-events-none">
-      <div class="max-w-lg mx-auto bg-[#0f3d2e] border border-emerald-700/40 rounded-3xl shadow-2xl shadow-emerald-950/40 px-2 py-1.5 grid grid-cols-5 text-center pointer-events-auto">
-        <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn active flex flex-col items-center py-0.5 rounded-2xl">
-          <span class="nav-icon-wrap w-9 h-9 rounded-full flex items-center justify-center">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+      <div class="max-w-lg mx-auto bg-[#0b2538]/95 backdrop-blur-md border border-sky-400/20 rounded-3xl shadow-2xl shadow-slate-900/40 px-2 py-2 grid grid-cols-5 text-center pointer-events-auto">
+        <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn active flex flex-col items-center gap-1 py-0.5 rounded-2xl">
+          <span class="nav-icon-wrap w-8 h-8 rounded-full flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
           </span>
-          <span class="text-[10px] mt-0.5">হিসাব</span>
+          <span class="text-[10px] leading-none">হিসাব</span>
         </button>
-        <button onclick="switchTab('meals')" id="nav-meals" class="nav-btn flex flex-col items-center py-0.5 rounded-2xl">
-          <span class="nav-icon-wrap w-9 h-9 rounded-full flex items-center justify-center">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        <button onclick="switchTab('meals')" id="nav-meals" class="nav-btn flex flex-col items-center gap-1 py-0.5 rounded-2xl">
+          <span class="nav-icon-wrap w-8 h-8 rounded-full flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
           </span>
-          <span class="text-[10px] mt-0.5">হাজিরা</span>
+          <span class="text-[10px] leading-none">হাজিরা</span>
         </button>
-        <button onclick="switchTab('expenses')" id="nav-expenses" class="nav-btn flex flex-col items-center py-0.5 rounded-2xl">
-          <span class="nav-icon-wrap w-9 h-9 rounded-full flex items-center justify-center">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+        <button onclick="switchTab('expenses')" id="nav-expenses" class="nav-btn flex flex-col items-center gap-1 py-0.5 rounded-2xl">
+          <span class="nav-icon-wrap w-8 h-8 rounded-full flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
           </span>
-          <span class="text-[10px] mt-0.5">বাজার</span>
+          <span class="text-[10px] leading-none">বাজার</span>
         </button>
-        <button onclick="switchTab('admin')" id="nav-admin" class="nav-btn relative flex flex-col items-center py-0.5 rounded-2xl">
-          <span id="nav-admin-badge" class="hidden absolute top-1 right-4 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-[#0f3d2e]"></span>
-          <span class="nav-icon-wrap w-9 h-9 rounded-full flex items-center justify-center">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+        <button onclick="switchTab('admin')" id="nav-admin" class="nav-btn relative flex flex-col items-center gap-1 py-0.5 rounded-2xl">
+          <span id="nav-admin-badge" class="hidden absolute top-0.5 right-4 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-[#0b2538]"></span>
+          <span class="nav-icon-wrap w-8 h-8 rounded-full flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
           </span>
-          <span class="text-[10px] mt-0.5">ম্যানেজার</span>
+          <span class="text-[10px] leading-none">ম্যানেজার</span>
         </button>
-        <button onclick="switchTab('profile')" id="nav-profile" class="nav-btn flex flex-col items-center py-0.5 rounded-2xl">
-          <span class="nav-icon-wrap w-9 h-9 rounded-full flex items-center justify-center">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+        <button onclick="switchTab('profile')" id="nav-profile" class="nav-btn flex flex-col items-center gap-1 py-0.5 rounded-2xl">
+          <span class="nav-icon-wrap w-8 h-8 rounded-full flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
           </span>
-          <span class="text-[10px] mt-0.5">প্রোফাইল</span>
+          <span class="text-[10px] leading-none">প্রোফাইল</span>
         </button>
       </div>
     </nav>
