@@ -452,10 +452,28 @@ function clearAllNotifications() {
   showToast('সব নোটিফিকেশন কেটে দেওয়া হয়েছে');
 }
 
+function isRunningAsInstalledApp() {
+  const standaloneMedia = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+  const iosStandalone = window.navigator.standalone === true;
+  const twaReferrer = (document.referrer || '').startsWith('android-app://');
+  return Boolean(standaloneMedia || iosStandalone || twaReferrer);
+}
+
+function onApkDownloadClick() {
+  showToast('Ideal_Home.apk ডাউনলোড হচ্ছে! ডাউনলোড শেষে Install করে ওপেন করুন');
+}
+
+function proceedFromDownloadGate() {
+  sessionStorage.setItem('ih_dl_gate_done', '1');
+  evaluateScreen();
+}
+
 // Screen Evaluator
 function evaluateScreen() {
   const authScreen = document.getElementById('auth-screen');
   const mainApp = document.getElementById('main-app');
+  const dlGate = document.getElementById('download-gate-card');
+  const authCard = document.getElementById('auth-card');
   if (currentLoggedInUser) {
     authScreen.classList.add('hidden');
     mainApp.classList.remove('hidden');
@@ -466,6 +484,11 @@ function evaluateScreen() {
     mainApp.classList.add('hidden');
     populateLoginSelect();
     const devMember = getDeviceRegisteredMember();
+    const gateSkipped = isRunningAsInstalledApp() || sessionStorage.getItem('ih_dl_gate_done') === '1' || Boolean(devMember);
+    if (dlGate && authCard) {
+      dlGate.classList.toggle('hidden', gateSkipped);
+      authCard.classList.toggle('hidden', !gateSkipped);
+    }
     if (devMember) switchAuthTab('login');
     else switchAuthTab('register');
   }
@@ -1290,14 +1313,14 @@ function renderPersonalDashboard(stats) {
   const sig = getDepositSignal(s.deposit, fee);
   const pct = fee > 0 ? Math.min(100, Math.round((s.deposit / fee) * 100)) : 100;
 
-  document.getElementById('dash-deposit-signal-card').className = `bg-white/10 border border-white/15 rounded-2xl p-3 space-y-2 transition-all`;
-  document.getElementById('dash-signal-dot').className = `relative inline-flex rounded-full h-3 w-3 ${sig.dot}`;
+  document.getElementById('dash-deposit-signal-card').className = `bg-white/10 border border-white/15 rounded-xl p-2 space-y-1.5 transition-all`;
+  document.getElementById('dash-signal-dot').className = `relative inline-flex rounded-full h-2.5 w-2.5 ${sig.dot}`;
   document.getElementById('dash-signal-ping').className = `absolute inline-flex h-full w-full rounded-full opacity-75 ${sig.ping}`;
   document.getElementById('my-stat-due').textContent = sig.dueText;
 
   const badge = document.getElementById('dash-signal-badge');
   badge.textContent = sig.badgeText;
-  badge.className = `text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white/15 text-white shrink-0`;
+  badge.className = `text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/15 text-white shrink-0`;
 
   const bar = document.getElementById('dash-deposit-progress');
   bar.className = `h-full rounded-full transition-all duration-500 progress-shimmer ${sig.bar}`;
