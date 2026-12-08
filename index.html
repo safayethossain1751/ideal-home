@@ -675,14 +675,16 @@
                 <span id="adm-notif-badge" class="text-[10px] font-bold bg-rose-600 text-white px-1.5 py-0.5 rounded-full">0</span>
                 <span id="adm-notif-toggle-hint" class="text-[10px] text-slate-400">(দেখুন/লুকান)</span>
               </button>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
                 <button id="btn-enable-phone-notif" onclick="requestPhoneNotificationAccess()" class="bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg transition active:scale-95">
                   ফোনে অ্যালার্ট চালু করুন
                 </button>
-                <button onclick="markAllNotifsRead()" class="text-[11px] text-emerald-400 hover:text-emerald-300 font-medium">সব পড়া</button>
+                <button onclick="markAllNotifsRead()" class="text-[11px] bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 font-medium px-2 py-1 rounded-lg transition">সব পড়া</button>
+                <button id="btn-clear-read-notifs" onclick="clearReadNotifications()" class="hidden text-[11px] bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-medium px-2 py-1 rounded-lg transition">পড়াগুলো কাটুন</button>
+                <button id="btn-clear-all-notifs" onclick="clearAllNotifications()" class="hidden text-[11px] bg-slate-800 hover:bg-rose-950/70 border border-slate-700 hover:border-rose-500/40 text-slate-300 hover:text-rose-300 font-medium px-2 py-1 rounded-lg transition">সব কাটুন</button>
               </div>
             </div>
-            <div id="adm-notif-list" class="space-y-1.5 max-h-44 overflow-y-auto text-xs hidden"></div>
+            <div id="adm-notif-list" class="space-y-1.5 max-h-52 overflow-y-auto text-xs hidden"></div>
           </div>
 
           <!-- 3. ORGANIZED ADMIN SUB-NAVIGATION PILLS -->

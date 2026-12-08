@@ -398,6 +398,52 @@ function markAllNotifsRead() {
   showToast('সব নোটিফিকেশন পড়া হয়েছে');
 }
 
+function findNotifIndex(notifId, fallbackIdx) {
+  if (notifId) {
+    const byId = state.notifications.findIndex(n => n.id === notifId);
+    if (byId !== -1) return byId;
+  }
+  if (typeof fallbackIdx === 'number' && fallbackIdx >= 0 && fallbackIdx < state.notifications.length) {
+    return fallbackIdx;
+  }
+  return -1;
+}
+
+function markNotifRead(notifId, idx) {
+  const i = findNotifIndex(notifId, idx);
+  if (i === -1 || state.notifications[i].read) return;
+  state.notifications[i].read = true;
+  saveState();
+  renderAdminNotifications();
+}
+
+function dismissNotification(notifId, idx) {
+  const i = findNotifIndex(notifId, idx);
+  if (i === -1) return;
+  state.notifications.splice(i, 1);
+  saveState();
+  renderAdminNotifications();
+  showToast('নোটিফিকেশন কেটে দেওয়া হয়েছে');
+}
+
+function clearReadNotifications() {
+  const readCount = state.notifications.filter(n => n.read).length;
+  if (readCount === 0) return showToast('পড়া হয়েছে এমন কোনো নোটিফিকেশন নেই', 'warn');
+  state.notifications = state.notifications.filter(n => !n.read);
+  saveState();
+  renderAdminNotifications();
+  showToast(`পড়া ${toBnNum(readCount)}টি নোটিফিকেশন কাটা হয়েছে`);
+}
+
+function clearAllNotifications() {
+  if (state.notifications.length === 0) return;
+  if (!confirm('সবগুলো নোটিফিকেশন কেটে দিতে চান?')) return;
+  state.notifications = [];
+  saveState();
+  renderAdminNotifications();
+  showToast('সব নোটিফিকেশন কেটে দেওয়া হয়েছে');
+}
+
 // Screen Evaluator
 function evaluateScreen() {
   const authScreen = document.getElementById('auth-screen');
@@ -1541,16 +1587,22 @@ function deleteMyExpense(id) {
 function renderAdminNotifications() {
   updatePhoneNotifButton();
   const unreadCount = state.notifications.filter(n => !n.read).length;
+  const readCount = state.notifications.length - unreadCount;
   const navDot = document.getElementById('nav-admin-badge');
   if (navDot) navDot.classList.toggle('hidden', unreadCount === 0);
 
   const badge = document.getElementById('adm-notif-badge');
   const ping = document.getElementById('adm-notif-ping');
   const list = document.getElementById('adm-notif-list');
+  const clearReadBtn = document.getElementById('btn-clear-read-notifs');
+  const clearAllBtn = document.getElementById('btn-clear-all-notifs');
   if (!list || !badge) return;
 
   badge.textContent = unreadCount;
   if (ping) ping.classList.toggle('hidden', unreadCount === 0);
+  if (clearReadBtn) clearReadBtn.classList.toggle('hidden', readCount === 0);
+  if (clearAllBtn) clearAllBtn.classList.toggle('hidden', state.notifications.length === 0);
+
   if (unreadCount > 0 && !notifPanelOpen) {
     notifPanelOpen = true;
   }
@@ -1561,18 +1613,22 @@ function renderAdminNotifications() {
     return;
   }
 
-  list.innerHTML = state.notifications.slice(0, 15).map(n => `
-    <div class="flex items-start justify-between gap-2 p-2.5 rounded-xl border ${n.read ? 'bg-slate-950/60 border-slate-800/70 text-slate-400' : 'bg-amber-950/30 border-amber-500/40 text-white'}">
-      <div class="flex-1">
-        <p class="font-medium">${escapeHtml(n.message)}</p>
-        <p class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(n.time || '')}</p>
+  list.innerHTML = state.notifications.map((n, idx) => {
+    const safeId = escapeHtml(n.id || '');
+    return `
+      <div class="flex items-start justify-between gap-2 p-2.5 rounded-xl border transition ${n.read ? 'bg-slate-950/60 border-slate-800/70 text-slate-400' : 'bg-amber-950/30 border-amber-500/40 text-white'}">
+        <div onclick="markNotifRead('${safeId}', ${idx})" class="flex-1 min-w-0 cursor-pointer" title="${n.read ? 'পড়া হয়েছে' : 'পড়া হিসেবে চিহ্নিত করতে ট্যাপ করুন'}">
+          <p class="font-medium">${escapeHtml(n.message)}</p>
+          <p class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(n.time || '')}${n.read ? ' • <span class="text-emerald-400">পড়া হয়েছে</span>' : ''}</p>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          ${!n.read ? `<button type="button" onclick="markNotifRead('${safeId}', ${idx})" title="পড়া হয়েছে" class="text-[10px] bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 px-2 py-1 rounded-lg border border-emerald-500/30 transition">✓ পড়া</button>` : ''}
+          <a href="sms:01805209334?body=${encodeURIComponent(n.message || '')}" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-emerald-300 px-2 py-1 rounded-lg border border-slate-700">SMS</a>
+          <button type="button" onclick="dismissNotification('${safeId}', ${idx})" title="নোটিফিকেশন কেটে দিন" aria-label="নোটিফিকেশন কেটে দিন" class="text-[11px] bg-rose-950/60 hover:bg-rose-600 text-rose-300 hover:text-white px-2 py-1 rounded-lg border border-rose-500/30 transition">✕</button>
+        </div>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <a href="sms:01805209334?body=${encodeURIComponent(n.message || '')}" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-emerald-300 px-2 py-1 rounded-lg border border-slate-700">SMS</a>
-        ${!n.read ? '<span class="w-2 h-2 rounded-full bg-amber-400"></span>' : ''}
-      </div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 }
 
 function renderAdminSection(stats) {
