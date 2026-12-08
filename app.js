@@ -466,7 +466,7 @@ function evaluateScreen() {
     mainApp.classList.add('hidden');
     populateLoginSelect();
     const devMember = getDeviceRegisteredMember();
-    if (devMember || state.members.length > 0) switchAuthTab('login');
+    if (devMember) switchAuthTab('login');
     else switchAuthTab('register');
   }
 }
